@@ -5,10 +5,9 @@ import "@/styles/landing-theme.css";
 import { SiteNav } from "@/features/landing/site-nav";
 import { SiteFooter } from "@/features/landing/site-footer";
 import { MobileTabBar } from "@/features/landing/mobile-tabbar";
-import { MobileBookBar } from "@/features/landing/mobile-book-bar";
 import { BookRestorationCta } from "@/features/landing/book-restoration-cta";
 import { ArrowIcon } from "@/features/landing/arrow-icon";
-import { findService, formatPrice, formatServicePrice, suedeFeeNote, type Catalog, type CatalogService } from "@/features/orders/service-catalog";
+import { addOnServices, BUNDLE_OXIDATION_NOTE, findService, formatFromPrice, formatPrice, formatServicePrice, isBundleAvailable, isSeasonalBundle, suedeFeeNote, type Catalog, type CatalogBundle, type CatalogService } from "@/features/orders/service-catalog";
 import { loadCatalog } from "@/features/services/site-catalog";
 
 export const metadata = pageMetadata({
@@ -43,6 +42,7 @@ const CLEANING_COPY = {
   },
   premium: {
     checklist: [
+      "Everything in Standard, plus:",
       "Targeted stain treatment",
       "Careful handling of premium materials",
       "Detailed & meticulous finishing",
@@ -83,17 +83,23 @@ function restorationServices(catalog: Catalog) {
             description: oxidation.description,
             price: undefined as string | undefined,
             subitems: [
-              { label: (oxidation.minimumLabel ?? "From").toUpperCase(), price: `From ${formatPrice(oxidation.baseCents, oxidation.isMinimum)}` },
-              ...(oxidation.alsoFrom ?? []).map((part) => ({ label: part.label.toUpperCase(), price: `From ${formatPrice(part.cents, true)}` })),
+              { label: (oxidation.minimumLabel ?? "From").toUpperCase(), price: `From ${formatFromPrice(oxidation.baseCents)}` },
+              ...(oxidation.alsoFrom ?? []).map((part) => ({ label: part.label.toUpperCase(), price: `From ${formatFromPrice(part.cents)}` })),
             ],
           },
         ]
       : []),
     ...(painting
-      ? [{ icon: Palette, title: painting.name.toUpperCase(), description: painting.description, price: formatPrice(painting.baseCents, painting.isMinimum), subitems: undefined }]
+      ? [{ icon: Palette, title: painting.name.toUpperCase(), description: painting.description, price: formatFromPrice(painting.baseCents), subitems: undefined }]
       : []),
-    ...(reglue ? [{ icon: Wrench, title: reglue.name.toUpperCase(), description: reglue.description, price: formatPrice(reglue.baseCents, reglue.isMinimum), subitems: undefined }] : []),
+    ...(reglue ? [{ icon: Wrench, title: reglue.name.toUpperCase(), description: reglue.description, price: formatFromPrice(reglue.baseCents), subitems: undefined }] : []),
   ];
+}
+
+/** The Bundles on sale now (active, not ended): the seasonal promotion first, as on the booking page. */
+function listedBundles(catalog: Catalog, now: Date): CatalogBundle[] {
+  const open = catalog.bundles.filter((bundle) => bundle.active && isBundleAvailable(bundle, now));
+  return [...open.filter(isSeasonalBundle), ...open.filter((bundle) => !isSeasonalBundle(bundle))];
 }
 
 // A safety net: an admin save revalidates the site at once; this catches anything that changed another way.
@@ -103,6 +109,8 @@ export default async function ServicesPage() {
   const catalog = await loadCatalog();
   const CLEANING_PLANS = cleaningPlans(catalog);
   const RESTORATION_SERVICES = restorationServices(catalog);
+  const ADD_ONS = addOnServices(catalog).filter((service) => service.active);
+  const BUNDLES = listedBundles(catalog, new Date());
   return (
     <div className="landing" id="landing-root">
       <SiteNav active="services" />
@@ -140,7 +148,7 @@ export default async function ServicesPage() {
 
       <div className="services-page-divider" />
 
-      <div className="services-page-section-head" id="pricing-cleaning">
+      <div className="services-page-section-head" id="cleaning">
         <p className="landing-eyebrow">CLEANING SERVICES</p>
         <h2>Sneaker cleaning pricing.</h2>
         <p>Two levels of care. The same attention to detail.</p>
@@ -174,7 +182,7 @@ export default async function ServicesPage() {
         ))}
       </div>
 
-      <div className="services-page-restoration-head">
+      <div className="services-page-restoration-head" id="restoration">
         <p className="eyebrow-label">RESTORATION SERVICES</p>
         <p className="sub">Specialized care for worn, yellowed, or damaged pairs.</p>
         <span className="services-page-turnaround-badge">
@@ -216,6 +224,62 @@ export default async function ServicesPage() {
         })}
       </div>
 
+      {ADD_ONS.length > 0 && (
+        <>
+          <div className="services-page-restoration-head" id="add-ons">
+            <p className="eyebrow-label">ADD-ONS</p>
+            <p className="sub">Optional extras on any pair. Protection spray is already part of every clean.</p>
+          </div>
+          <div className="services-page-restoration-grid">
+            {ADD_ONS.map((service) => (
+              <div className="services-page-restoration-card" key={service.id}>
+                <p className="services-page-restoration-title">{service.name.toUpperCase()}</p>
+                <p className="services-page-restoration-price">
+                  <strong>{formatServicePrice(service)}</strong>
+                </p>
+                <p className="services-page-restoration-desc">{service.description}</p>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {BUNDLES.length > 0 && (
+        <>
+          <div className="services-page-section-head" id="bundles">
+            <p className="landing-eyebrow">3-PAIR BUNDLES</p>
+            <h2>Three pairs, one price.</h2>
+            <p>Every bundle covers 3 pairs. Suede fee waived.</p>
+          </div>
+          <div className="services-page-grid">
+            {BUNDLES.map((bundle) => (
+              <div className="services-page-card" key={bundle.id}>
+                {(bundle.tag ?? (isSeasonalBundle(bundle) ? "SEASONAL" : undefined)) && (
+                  <span className="services-page-badge">{bundle.tag ?? "SEASONAL"}</span>
+                )}
+                <p className="services-page-card-label">{bundle.name.toUpperCase()}</p>
+                <div className="services-page-price">{formatPrice(bundle.priceCents, false)}</div>
+                {bundle.valueLine && <p className="services-page-price-note">{bundle.valueLine}</p>}
+                {bundle.tagline && <p className="services-page-desc services-page-bundle-tagline">{bundle.tagline}</p>}
+                <div className="services-page-checklist">
+                  {bundle.perks.map((perk) => (
+                    <div className="services-page-check-item" key={perk}>
+                      <Check className="services-page-check-icon" size={16} aria-hidden="true" />
+                      {perk}
+                    </div>
+                  ))}
+                </div>
+                <Link className="landing-btn-primary" href={`/booking?bundle=${bundle.id}`}>
+                  Book this bundle
+                  <ArrowIcon />
+                </Link>
+              </div>
+            ))}
+          </div>
+          <p className="services-page-bundle-note">{BUNDLE_OXIDATION_NOTE} Add-ons like Lace Replacement can be added in the next step.</p>
+        </>
+      )}
+
       <div className="landing-about-cta">
         <div>
           <p className="landing-eyebrow">READY TO RESTORE?</p>
@@ -243,7 +307,6 @@ export default async function ServicesPage() {
       </main>
 
       <SiteFooter active="services" />
-      <MobileBookBar />
       <MobileTabBar />
     </div>
   );

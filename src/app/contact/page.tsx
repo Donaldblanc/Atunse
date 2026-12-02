@@ -5,7 +5,6 @@ import "@/styles/landing-theme.css";
 import { SiteNav } from "@/features/landing/site-nav";
 import { SiteFooter } from "@/features/landing/site-footer";
 import { MobileTabBar } from "@/features/landing/mobile-tabbar";
-import { MobileBookBar } from "@/features/landing/mobile-book-bar";
 import { FaqAccordion } from "@/features/landing/faq-accordion";
 import { getGalleryImageUrl } from "@/features/landing/gallery";
 import { hasContactDetails, loadBusinessProfile } from "@/features/landing/business-profile";
@@ -105,7 +104,6 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
       </main>
 
       <SiteFooter active="contact" />
-      <MobileBookBar />
       <MobileTabBar />
     </div>
   );

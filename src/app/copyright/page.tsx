@@ -3,7 +3,6 @@ import "@/styles/landing-theme.css";
 import { SiteNav } from "@/features/landing/site-nav";
 import { SiteFooter } from "@/features/landing/site-footer";
 import { MobileTabBar } from "@/features/landing/mobile-tabbar";
-import { MobileBookBar } from "@/features/landing/mobile-book-bar";
 import { dmcaAgent } from "@/shared/dmca-agent";
 
 export const metadata = {
@@ -112,7 +111,6 @@ export default function CopyrightPage() {
       </main>
       <SiteFooter />
       <MobileTabBar />
-      <MobileBookBar />
     </div>
   );
 }

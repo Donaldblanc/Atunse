@@ -65,6 +65,7 @@ export async function saveSettingsAction(previous: SaveSettingsState, formData: 
     timeZone: text(formData, "timeZone"),
     currency: text(formData, "currency"),
     allowLocalDropOff: text(formData, "allowLocalDropOff") === "on",
+    allowLocalMeetup: text(formData, "allowLocalMeetup") === "on",
     allowMailIn: text(formData, "allowMailIn") === "on",
     hours,
   };

@@ -13,7 +13,8 @@ function submission(overrides: Partial<BookingSubmission> = {}): BookingSubmissi
     bundleId: null,
     serviceIds: ["standard"],
     pairs: [{ brand: "Nike AF1", material: "Suede", notes: "", photos: [photo], addOnIds: [] }],
-    scheduleMethod: "pickup",
+    scheduleMethod: "PICKUP",
+    accessNotes: "",
     address: { ...EMPTY_ADDRESS, address: "123 Main St", city: "New York", state: "NY", zip: "10001" },
     pickupSelection: { date: new Date(2026, 9, 3), time: "4:30 PM – 5:00 PM" },
     mailInDate: null,
@@ -31,6 +32,7 @@ describe("buildOrderRequestBody", () => {
       address: { line1: "123 Main St", line2: null, city: "New York", state: "NY", zip: "10001" },
       date: "2026-10-03",
       slot: "4:30 PM – 5:00 PM",
+      accessNotes: null,
     });
     expect(body.bundleId).toBeNull();
     expect(body.acknowledgedTerms).toEqual(["pricing", "restorationResults", "materialRisks", "structuralLimitations"]);
@@ -53,10 +55,10 @@ describe("buildOrderRequestBody", () => {
   it("sends a Bundle as its three pairs, each with its own photo keys and no Services of its own", () => {
     const pair = (brand: string) => ({ brand, material: "", notes: "", photos: [photo], addOnIds: [] });
     const body = buildOrderRequestBody(
-      submission({ bundleId: "revival", serviceIds: [], pairs: [pair("A"), pair("B"), pair("C")] }),
+      submission({ bundleId: "fresh-three", serviceIds: [], pairs: [pair("A"), pair("B"), pair("C")] }),
       [["a"], ["b"], ["c"]],
     );
-    expect(body.bundleId).toBe("revival");
+    expect(body.bundleId).toBe("fresh-three");
     expect(body.items.map((item) => [item.brand, item.serviceIds, item.photoKeys])).toEqual([
       ["A", [], ["a"]],
       ["B", [], ["b"]],
@@ -73,21 +75,36 @@ describe("buildOrderRequestBody", () => {
 
     const pair = (addOnIds: string[]) => ({ brand: "", material: "", notes: "", photos: [photo], addOnIds });
     const bundle = buildOrderRequestBody(
-      submission({ bundleId: "revival", serviceIds: [], pairs: [pair([]), pair(["deodorizing"]), pair(["laces"])] }),
+      submission({ bundleId: "fresh-three", serviceIds: [], pairs: [pair([]), pair(["deodorizing"]), pair(["laces"])] }),
       [["a"], ["b"], ["c"]],
     );
     expect(bundle.items.map((item) => item.serviceIds)).toEqual([[], ["deodorizing"], ["laces"]]);
   });
 
   it("sends Mail-In with an optional preferred date", () => {
-    expect(buildOrderRequestBody(submission({ scheduleMethod: "mail-in", pickupSelection: null }), []).fulfillment).toMatchObject({
+    expect(buildOrderRequestBody(submission({ scheduleMethod: "MAIL_IN", pickupSelection: null }), []).fulfillment).toMatchObject({
       method: "MAIL_IN",
       preferredDate: null,
     });
   });
 
-  it("refuses a pickup with no date chosen", () => {
-    expect(() => buildOrderRequestBody(submission({ pickupSelection: null }), [])).toThrow(BookingSubmitError);
+  it("sends Pickup & Return with trimmed access notes, never a fee", () => {
+    const body = buildOrderRequestBody(submission({ accessNotes: "  Doorman, call on arrival " }), []);
+    expect(body.fulfillment).toMatchObject({ method: "PICKUP", accessNotes: "Doorman, call on arrival" });
+    expect(JSON.stringify(body)).not.toMatch(/fee/i);
+  });
+
+  it("sends a Local Meetup as just its date and slot: no address, no fee", () => {
+    const body = buildOrderRequestBody(submission({ scheduleMethod: "MEETUP" }), []);
+    expect(body.fulfillment).toEqual({ method: "MEETUP", date: "2026-10-03", slot: "4:30 PM – 5:00 PM" });
+    expect(JSON.stringify(body)).not.toMatch(/fee/i);
+  });
+
+  it("refuses a Pickup or Meetup with no date chosen, and a booking with no method", () => {
+    for (const scheduleMethod of ["PICKUP", "MEETUP"] as const) {
+      expect(() => buildOrderRequestBody(submission({ scheduleMethod, pickupSelection: null }), [])).toThrow(BookingSubmitError);
+    }
+    expect(() => buildOrderRequestBody(submission({ scheduleMethod: null }), [])).toThrow("hand off your pair");
   });
 });
 
@@ -219,11 +236,11 @@ describe("retries reuse uploaded photos (#78)", () => {
     });
     const pair = () => ({ brand: "", material: "", notes: "", photos: [new File([new Uint8Array(4)], "p.jpg", { type: "image/jpeg" })], addOnIds: [] });
 
-    await submitBooking(submission({ bundleId: "revival", serviceIds: [], pairs: [pair(), pair(), pair()] }), new WeakMap(), impl);
+    await submitBooking(submission({ bundleId: "fresh-three", serviceIds: [], pairs: [pair(), pair(), pair()] }), new WeakMap(), impl);
 
     expect(calls.filter((c) => c.url === "/api/v1/uploads")).toHaveLength(3);
     const order = JSON.parse(calls.find((c) => c.url === "/api/v1/orders")!.init.body as string);
-    expect(order.bundleId).toBe("revival");
+    expect(order.bundleId).toBe("fresh-three");
     expect(order.items.map((item: { photoKeys: string[] }) => item.photoKeys)).toEqual([
       ["bookings/pair-0/0.jpg"],
       ["bookings/pair-1/0.jpg"],
@@ -327,7 +344,7 @@ describe("Bundle photo uploads (#85)", () => {
     }) as unknown as typeof fetch;
     const pair = (name: string) => ({ brand: name, material: "", notes: "", photos: [new File([new Uint8Array(4)], `${name}.jpg`, { type: "image/jpeg" })], addOnIds: [] });
 
-    await submitBooking(submission({ bundleId: "revival", serviceIds: [], pairs: [pair("A"), pair("B"), pair("C")] }), new WeakMap(), impl);
+    await submitBooking(submission({ bundleId: "fresh-three", serviceIds: [], pairs: [pair("A"), pair("B"), pair("C")] }), new WeakMap(), impl);
 
     expect(peak).toBe(3);
   });

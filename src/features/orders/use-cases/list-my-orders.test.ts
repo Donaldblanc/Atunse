@@ -26,12 +26,12 @@ describe("listMyOrders", () => {
     expect(mine[0]).toMatchObject({
       id: first.id,
       number: `ATU-${first.number}`,
-      fulfillment: "Local Drop-Off",
+      fulfillment: "Pickup & Return",
       when: "Saturday, October 3, 2026, 4:30 PM – 5:00 PM",
       bundle: null,
       pairs: [{ title: "Nike Air Force 1", services: ["Standard Clean"], status: "Request Submitted", quote: null }],
     });
-    expect(JSON.stringify(mine)).not.toMatch(/pickup/i);
+    expect(JSON.stringify(mine)).not.toMatch(/PICKUP|pickupDate|pickupSlot/);
     const theirs = await listMyOrders(deps, { accountId: second.accountId, role: "CUSTOMER" });
     expect(theirs.map((o) => o.id)).toEqual([second.id]);
   });

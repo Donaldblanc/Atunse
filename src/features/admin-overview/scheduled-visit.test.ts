@@ -39,6 +39,7 @@ function booking(items: NewItemInput[] = [pair()]): NewOrderInput {
       address: { line1: "1 Main St", line2: "Apt 4B", city: "Brooklyn", state: "NY", zip: "11201" },
       date: "2026-09-26",
       slot: "6:00 PM – 6:30 PM",
+      accessNotes: null,
     },
     rush: false,
     estimate: Money.fromCents(items.length * 4000),
@@ -91,6 +92,13 @@ describe("getScheduledVisit", () => {
     });
     expect(visit!.order.photo).toEqual({ kind: "stored", url: expect.stringMatching(/^https:\/\/photos\.test\/photos\//) });
     expect(visit!.order.estimate.cents).toBe(4000);
+  });
+
+  it("shows the Local Meetup spot as a Meetup visit's location", async () => {
+    const d = setup();
+    const { order } = await d.orders.create({ ...booking(), fulfillment: { method: "MEETUP", date: "2026-09-26", slot: "6:00 PM – 6:30 PM" } });
+    const visit = await getScheduledVisit(d, ADMIN, order.appointments[0]!.id);
+    expect(visit!.customer.address).toBe("90-15 Queens Blvd, Elmhurst, NY 11373");
   });
 
   it("counts only live pairs and has no notes or photo when there are none", async () => {

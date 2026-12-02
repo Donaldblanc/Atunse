@@ -7,7 +7,7 @@ import { ItemNotFoundError, ItemStatusChangedError } from "../repositories/order
 import { Money } from "@/shared/money/money";
 import type { ItemStatus } from "../domain";
 import { submitOrder } from "./submit-order";
-import { bookingDeps, RecordingNotificationService, validBookingInput, validPair } from "./test-fixtures";
+import { bookingDeps, MEETUP_FULFILLMENT, RecordingNotificationService, validBookingInput, validPair } from "./test-fixtures";
 import { InvalidTransitionError, MoveNotAllowedError, transitionItemStatus } from "./transition-item-status";
 
 // A restoration Service (requires a Quote, per ADR-0017), so the seeded Item starts REQUEST_SUBMITTED
@@ -242,7 +242,7 @@ describe("transitionItemStatus: the Balance Payment (ADR-0002)", () => {
   async function seedPairs(statuses: ItemStatus[], prices: number[]) {
     const orders = new InMemoryOrderRepository();
     const notifications = new RecordingNotificationService();
-    const order = await submitOrder(bookingDeps({ orders }), { accountId: null, role: "GUEST" }, validBookingInput());
+    const order = await submitOrder(bookingDeps({ orders }), { accountId: null, role: "GUEST" }, validBookingInput({ fulfillment: MEETUP_FULFILLMENT }));
     const stored = orders.orders.get(order.id)!;
     // Booking takes one pair (or a Bundle); further pairs are cloned in.
     statuses.slice(1).forEach((_, index) => stored.items.push({ ...stored.items[0]!, id: `item_extra_${index}` }));

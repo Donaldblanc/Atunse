@@ -211,11 +211,13 @@ export function OrderDetailBody({
               <div>
                 <dt>Address</dt>
                 <dd>
-                  {customer.address.map((line) => (
-                    <span key={line} className="od-line">
-                      {line}
-                    </span>
-                  ))}
+                  {customer.address.length === 0
+                    ? "—"
+                    : customer.address.map((line) => (
+                        <span key={line} className="od-line">
+                          {line}
+                        </span>
+                      ))}
                 </dd>
               </div>
             </dl>

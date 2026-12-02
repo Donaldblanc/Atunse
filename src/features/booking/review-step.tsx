@@ -11,6 +11,7 @@ import {
   MapPin,
   Package,
   Phone,
+  Tag,
   Truck,
   TriangleAlert,
   User,
@@ -23,6 +24,9 @@ import { BookingSubmitError } from "./submit-booking";
 import { serviceName } from "@/features/orders/service-catalog";
 import { useSiteData } from "./site-data-context";
 import { FULFILLMENT_LABELS } from "@/features/orders/domain";
+import { MEETUP_LOCATION } from "@/features/orders/handoff-fees";
+import { HandoffFeeAmount } from "./handoff-fee-amount";
+import type { HandoffLine } from "./pricing";
 import { acknowledgesAll, BOOKING_ACKNOWLEDGMENTS } from "@/features/orders/booking-terms";
 import { CancelNotice } from "./cancel-notice";
 import { PRIVACY_POLICY, TERMS_AGREEMENT } from "@/shared/legal-documents";
@@ -37,8 +41,10 @@ export function ReviewStep({
   pairs,
   scheduleMethod,
   pickupAddress,
+  accessNotes,
   pickupSelection,
   mailInDate,
+  handoff,
   contact,
   onEdit,
   onEditPair,
@@ -54,10 +60,14 @@ export function ReviewStep({
   Icon: LucideIcon;
   /** One pair, or a Bundle's three, in the order they were entered. */
   pairs: PairDetails[];
-  scheduleMethod: ScheduleMethod;
+  scheduleMethod: ScheduleMethod | null;
   pickupAddress: PickupAddress;
+  /** Pickup & Return access notes. */
+  accessNotes: string;
   pickupSelection: PickupSelection | null;
   mailInDate: PickupSelection | null;
+  /** The Handoff Fee line for the chosen method, or null when it isn't known. */
+  handoff: HandoffLine | null;
   contact: ContactInfo;
   onEdit: (step: Step) => void;
   /** Opens the Details step on pair `index`. */
@@ -94,13 +104,13 @@ export function ReviewStep({
   }
 
   const scheduleText =
-    scheduleMethod === "pickup"
-      ? pickupSelection
-        ? `${formatDate(pickupSelection.date)} · ${pickupSelection.time}`
-        : "Not scheduled yet"
-      : mailInDate
+    scheduleMethod === "MAIL_IN"
+      ? mailInDate
         ? formatDate(mailInDate.date)
-        : "No preferred date selected";
+        : "No preferred date selected"
+      : pickupSelection
+        ? `${formatDate(pickupSelection.date)} · ${pickupSelection.time}`
+        : "Not scheduled yet";
 
   return (
     <>
@@ -149,28 +159,61 @@ export function ReviewStep({
 
       <div className="booking-page-review-card">
         <div className="booking-page-review-head">
-          <span>SCHEDULE</span>
+          <span>HANDOFF</span>
           <button type="button" className="booking-page-edit-link" onClick={() => onEdit("schedule")}>
             Edit
           </button>
         </div>
         <div className="booking-page-details-row">
-          {scheduleMethod === "pickup" ? <Truck size={16} aria-hidden="true" /> : <Package size={16} aria-hidden="true" />}
+          {scheduleMethod === "MAIL_IN" ? <Package size={16} aria-hidden="true" /> : scheduleMethod === "MEETUP" ? <MapPin size={16} aria-hidden="true" /> : <Truck size={16} aria-hidden="true" />}
           <span>
-            <strong>{FULFILLMENT_LABELS[scheduleMethod === "pickup" ? "PICKUP" : "MAIL_IN"]}</strong>, {scheduleText}
+            <strong>{scheduleMethod ? FULFILLMENT_LABELS[scheduleMethod] : "Not chosen yet"}</strong>
+            {scheduleMethod && `, ${scheduleText}`}
           </span>
         </div>
-        <div className="booking-page-details-row">
-          <MapPin size={16} aria-hidden="true" />
-          <span>
-            {pickupAddress.address || "No address entered yet"}
-            {pickupAddress.apt && `, ${pickupAddress.apt}`}
-            <br />
-            {[pickupAddress.city, [pickupAddress.state, pickupAddress.zip].filter(Boolean).join(" ")]
-              .filter(Boolean)
-              .join(", ")}
-          </span>
-        </div>
+        {scheduleMethod === "MEETUP" ? (
+          <div className="booking-page-details-row">
+            <MapPin size={16} aria-hidden="true" />
+            <span>
+              {MEETUP_LOCATION.line1}
+              <br />
+              {MEETUP_LOCATION.city}, {MEETUP_LOCATION.state} {MEETUP_LOCATION.zip}
+            </span>
+          </div>
+        ) : (
+          scheduleMethod !== null && (
+            <div className="booking-page-details-row">
+              <MapPin size={16} aria-hidden="true" />
+              <span>
+                {pickupAddress.address || "No address entered yet"}
+                {pickupAddress.apt && `, ${pickupAddress.apt}`}
+                <br />
+                {[pickupAddress.city, [pickupAddress.state, pickupAddress.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ")}
+              </span>
+            </div>
+          )
+        )}
+        {scheduleMethod === "PICKUP" && accessNotes.trim() && (
+          <div className="booking-page-details-row">
+            <span>
+              Access notes: <strong>{accessNotes.trim()}</strong>
+            </span>
+          </div>
+        )}
+        {scheduleMethod !== "MAIL_IN" && scheduleMethod !== null && (
+          <div className="booking-page-details-row">
+            <Phone size={16} aria-hidden="true" />
+            <span>{contact.phone || "—"}</span>
+          </div>
+        )}
+        {handoff && (
+          <div className="booking-page-details-row">
+            <Tag size={16} aria-hidden="true" />
+            <span>
+              {handoff.label}: <strong><HandoffFeeAmount line={handoff} /></strong>
+            </span>
+          </div>
+        )}
       </div>
 
       <div className="booking-page-review-card">

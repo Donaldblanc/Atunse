@@ -3,9 +3,12 @@
 // review-step) so the step components don't need to import from each
 // other for these. PickupSelection is the one exception — it stays in
 // pickup-date-picker.tsx, which several of these still import it from.
+import type { FulfillmentMethod } from "@/features/orders/domain";
+
 export type FlowType = "single" | "bundle";
 export type Step = "service" | "details" | "schedule" | "contact" | "review";
-export type ScheduleMethod = "pickup" | "mail-in";
+/** The Fulfillment Method chosen on Step 3 (null until the customer picks one). */
+export type ScheduleMethod = FulfillmentMethod;
 /** One pair as the customer describes it, with its own Add-ons (catalog ids). */
 export type PairDetails = { brand: string; material: string; notes: string; photos: File[]; addOnIds: string[] };
 export type PickupAddress = { address: string; apt: string; city: string; state: string; zip: string };

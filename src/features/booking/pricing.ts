@@ -1,4 +1,6 @@
 import { Money } from "@/shared/money/money";
+import { handoffFee } from "@/features/orders/handoff-fees";
+import type { FulfillmentMethod } from "@/features/orders/domain";
 import {
   alsoFromNotes,
   catalogService,
@@ -23,6 +25,12 @@ export type ComputedPricing = {
   name: string;
   /** Integer cents, the same math as the server's estimateItem/estimateOrder. */
   totalCents: number;
+  /**
+   * Services + add-ons (a Bundle's price for a Bundle), before Rush and the
+   * Handoff Fee: what the free-handoff threshold is measured against. The same
+   * figure as the server's itemsSubtotal over the pairs' estimates.
+   */
+  subtotalCents: number;
   /** The total is a minimum ("$55+"), exactly when the server's estimateIsMinimum is. */
   isMinimum: boolean;
   price: string;
@@ -69,14 +77,14 @@ export function computeMultiServicePricing(
   rush: boolean,
   addOns: PricedLine[] = [],
 ): ComputedPricing {
-  if (mainLines.length === 0) return { name: "No service selected", totalCents: 0, isMinimum: false, price: "$0", priceNote: undefined };
+  if (mainLines.length === 0) return { name: "No service selected", totalCents: 0, subtotalCents: 0, isMinimum: false, price: "$0", priceNote: undefined };
   const lines = [...mainLines, ...addOns];
 
   const suedeFeeCents = Math.max(0, ...lines.map((line) => line.suedeFeeCents));
   const hasSuedeFee = suedeFeeCents > 0;
   const suedeApplies = hasSuedeFee && material === "Suede";
-  const totalCents =
-    lines.reduce((sum, line) => sum + line.baseCents, 0) + (suedeApplies ? suedeFeeCents : 0) + (rush ? RUSH_FEE_CENTS : 0);
+  const subtotalCents = lines.reduce((sum, line) => sum + line.baseCents, 0) + (suedeApplies ? suedeFeeCents : 0);
+  const totalCents = subtotalCents + (rush ? RUSH_FEE_CENTS : 0);
   const notes = [
     ...lines.flatMap((line) => line.notes),
     hasSuedeFee ? suedeFeeNote(suedeFeeCents, suedeApplies) : null,
@@ -87,8 +95,54 @@ export function computeMultiServicePricing(
   return {
     name: mainLines.map((line) => line.name).join(" + "),
     totalCents,
+    subtotalCents,
     isMinimum,
-    price: `${Money.fromCents(totalCents).format()}${totalCents > 0 && isMinimum ? "+" : ""}`,
+    price: formatTotal(totalCents, isMinimum),
     priceNote: notes.length > 0 ? notes.join(" · ") : undefined,
   };
+}
+
+function formatTotal(totalCents: number, isMinimum: boolean): string {
+  return `${Money.fromCents(totalCents).format()}${totalCents > 0 && isMinimum ? "+" : ""}`;
+}
+
+/** The Handoff Fee's line in the order summary and on Review. */
+export type HandoffLine = {
+  /** "Local Meetup", "Pickup & Return fee" or "Return shipping". */
+  label: string;
+  /** What the customer pays: 0 for a Meetup or a waived fee. */
+  feeCents: number;
+  /** The fee before the free-over-$100 waiver (the struck-through figure). */
+  baseFeeCents: number;
+  waived: boolean;
+};
+
+const HANDOFF_LABELS: Record<FulfillmentMethod, string> = {
+  MEETUP: "Local Meetup",
+  PICKUP: "Pickup & Return fee",
+  MAIL_IN: "Return shipping",
+};
+
+/**
+ * The fee line for the chosen method, via the same handoffFee the server
+ * recomputes with (it never trusts this figure). Null until it's known: no
+ * method yet, or a Pickup address with no served state and ZIP.
+ */
+export function handoffLine(input: {
+  method: FulfillmentMethod | null;
+  state: string;
+  zip: string;
+  subtotalCents: number;
+}): HandoffLine | null {
+  if (input.method === null) return null;
+  const fee = handoffFee({ method: input.method, state: input.state, zip: input.zip, orderSubtotalCents: input.subtotalCents });
+  if (!fee) return null;
+  return { label: HANDOFF_LABELS[input.method], feeCents: fee.feeCents, baseFeeCents: fee.baseFeeCents, waived: fee.waived };
+}
+
+/** The pricing with the Handoff Fee added to the total, like Rush. */
+export function withHandoffFee(pricing: ComputedPricing, feeCents: number): ComputedPricing {
+  if (feeCents === 0) return pricing;
+  const totalCents = pricing.totalCents + feeCents;
+  return { ...pricing, totalCents, price: formatTotal(totalCents, pricing.isMinimum) };
 }

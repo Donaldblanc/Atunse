@@ -46,6 +46,7 @@ export class PrismaSettingsRepository implements SettingsRepository {
         currency: input.currency,
         logoKey,
         allowLocalDropOff: input.allowLocalDropOff,
+        allowLocalMeetup: input.allowLocalMeetup,
         allowMailIn: input.allowMailIn,
       };
       await tx.businessSettings.upsert({ where: { id: SETTINGS_ID }, create: { id: SETTINGS_ID, ...fields }, update: fields });

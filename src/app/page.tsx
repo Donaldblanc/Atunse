@@ -14,11 +14,11 @@ import { BrandMarquee } from "@/features/landing/brand-marquee";
 import { SiteNav } from "@/features/landing/site-nav";
 import { SiteFooter } from "@/features/landing/site-footer";
 import { MobileTabBar } from "@/features/landing/mobile-tabbar";
-import { MobileBookBar } from "@/features/landing/mobile-book-bar";
 import { findBundle, isBundleAvailable, startingPrice } from "@/features/orders/service-catalog";
 import { lastShopDayBefore } from "@/features/orders/calendar-date";
 import { Money } from "@/shared/money/money";
 import { loadCatalog } from "@/features/services/site-catalog";
+import { loadSiteSettings } from "@/features/settings/site-settings";
 
 // Customer-facing landing page. Light (default) + dark theme via
 // data-theme on #landing-root (src/styles/landing-theme.css), toggled by
@@ -72,13 +72,6 @@ const REVIEWS = [
     initials: "PR",
   },
   {
-    stars: 4,
-    quote: "Great work on a tough yellowing job. Took a little longer than expected but worth the wait.",
-    name: "Aaron K.",
-    loc: "Queens, NY",
-    initials: "AK",
-  },
-  {
     stars: 5,
     quote: "Booking was easy and the updates along the way made me trust the process. Will be back.",
     name: "Devon L.",
@@ -91,6 +84,13 @@ const REVIEWS = [
     name: "Sofia M.",
     loc: "Manhattan, NY",
     initials: "SM",
+  },
+  {
+    stars: 4,
+    quote: "Great work on a tough yellowing job. Took a little longer than expected but worth the wait.",
+    name: "Aaron K.",
+    loc: "Queens, NY",
+    initials: "AK",
   },
 ];
 
@@ -117,7 +117,7 @@ function lastDayLabel(endsAt: string): string {
 }
 
 export default async function HomePage() {
-  const catalog = await loadCatalog();
+  const [catalog, settings] = await Promise.all([loadCatalog(), loadSiteSettings()]);
   const fallBoots = findBundle(catalog, "fall-boots");
   const fallPromoOpen = fallBoots !== null && fallBoots.active && isBundleAvailable(fallBoots, new Date());
   return (
@@ -193,10 +193,10 @@ export default async function HomePage() {
         <section className="landing-promo" aria-labelledby="fall-promo-title">
           <div className="landing-promo-card">
             <div className="landing-promo-copy">
-              <p className="landing-eyebrow">START OF FALL SPECIAL</p>
+              <p className="landing-eyebrow">FALL SPECIAL</p>
               <h2 id="fall-promo-title">Premium Boot Care</h2>
               <p className="landing-promo-price">
-                3 BOOTS
+                3 PAIRS
                 <br />
                 FOR {Money.fromCents(fallBoots.priceCents).format()}
               </p>
@@ -269,10 +269,10 @@ export default async function HomePage() {
             <div className="landing-service-body">
               <h3>{service.title}</h3>
               <p>{service.description}</p>
-              <span className="landing-service-link">
+              <Link className="landing-service-link" href={`/services#${service.anchor}`}>
                 Learn more
                 <ArrowIcon size={11} strokeWidth={28} />
-              </span>
+              </Link>
             </div>
           </div>
         ))}
@@ -287,7 +287,7 @@ export default async function HomePage() {
 
         <FaqAccordion faqs={FAQS} id="faq" />
 
-        <BookingPanel fromPrice={startingPrice(catalog)} />
+        <BookingPanel fromPrice={startingPrice(catalog)} enabled={{ PICKUP: settings.allowLocalDropOff, MEETUP: settings.allowLocalMeetup, MAIL_IN: settings.allowMailIn }} />
       </div>
 
       <div className="landing-cta-banner">
@@ -305,7 +305,6 @@ export default async function HomePage() {
       </main>
 
       <SiteFooter />
-      <MobileBookBar />
       <MobileTabBar />
     </div>
   );
