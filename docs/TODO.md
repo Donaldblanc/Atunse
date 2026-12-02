@@ -245,7 +245,7 @@ tracked elsewhere are marked; everything else is new.
 - [x] **Rush option** added to the contact step — confirmed flat +$20 fee, factored into `computeMultiServicePricing` in `booking-flow.tsx`.
 - [x] **Photo upload is required**, not optional, in the pair-details step (`PairForm`, both the mock and the real app) — `DetailsStep`'s Continue button won't advance without at least one photo per pair.
 - [x] **Before/After section shows service + price** under each result now (`before-after-carousel.tsx`'s `serviceLine`, and the mock).
-- [x] **Sticky mobile "Book Now" bar** — `mobile-book-bar.tsx`, added to every marketing page except `/booking` itself.
+- [x] **Sticky mobile "Book Now" bar** — added, then removed on 2026-12-01 feedback: it stacked on the tab bar, which already has Book.
 - [x] **Social media is linked** — footer's Instagram/TikTok/YouTube icons are real `<a href>`s to `@RestoredByDJ`/`@RestoredByDj` now, in both the real app and the mock.
 - [x] **CTA copy: "Book a restoration" → "Book Now."** Done in `src/features/landing/book-restoration-cta.tsx`.
 - [x] **Continue-button warnings are announced by screen readers**: each step's `role="status"` warning (service, details, schedule, contact) is now always in the page and fills in when needed, so the change is announced.
