@@ -16,7 +16,7 @@ The owner's pre-launch list, checked against the code and the live site (`atunse
 - [x] **Consent checkboxes**: booking (four risk acknowledgments plus the Terms Agreement: none pre-checked, Confirm Booking disabled until all are ticked, enforced again by `submitOrder`) and the contact form (consent required client- and server-side). Covered by tests.
 - [x] **Terms / Privacy links where customers submit**: the booking Review step links the Terms PDF (from its checkbox) and the Privacy Policy; the contact form links the Privacy Policy; the footer links both on every page. There are no online payments yet (see Payments).
 - [ ] **Register the DMCA Designated Agent at copyright.gov** (owner; $6, renew every 3 years), then set `DMCA_AGENT_*` in Vercel; `/copyright` and the footer link appear once set (code is in; see `src/shared/dmca-agent.ts`). The Terms PDF should reference the Copyright Policy in its next version (owner/lawyer; ADR-0015 versioning).
-- [ ] **Business details**: the footer shows only "RestoredByDJ · New York, NY". Add the legal business name and a public contact method (email and/or phone); the Contact page shows no email address yet.
+- [ ] **Business details** (owner): the footer and Contact page now show the name, location, email and phone from admin Settings → Business Profile (`site-footer.tsx`, `business-profile.ts`). What remains is entering the legal business name and a public email and/or phone there on production.
 
 ### Content & claims
 - [x] **Unsupported claims removed**: every guarantee (results, safety, timing) is gone (#106), fulfillment copy matches the business (#105, #108), and `copy-rules.test.ts` fails if they come back.
@@ -74,7 +74,7 @@ Online payment isn't built: Stripe is planned behind `FEATURE_STRIPE_ENABLED` (o
 - [ ] **Production secrets**: set in Vercel; mark them "Sensitive" there, and keep secrets out of `NEXT_PUBLIC_*` (today only `NEXT_PUBLIC_ASSETS_BASE_URL` is public).
 - [x] **Customer auth and sessions**: email sign-in codes and HMAC-signed session cookies (ADR-0014), kept separate from admin sessions.
 - [x] **Admin routes require server-side authorization**: `src/proxy.ts`, a second check in the admin layout, and a role check in each use-case (#88), with tests.
-- [x] **Customers can't see others' bookings**: the photos endpoint checks ownership and answers 404 otherwise (tests). Re-check when "My bookings" is built.
+- [x] **Customers can't see others' bookings**: the photos endpoint checks ownership and answers 404 otherwise (tests). My bookings (`/account`) loads only the signed-in customer's Orders and refuses anonymous callers and admins (`list-my-orders.test.ts`).
 - [x] **Customers can't reach admin pages or APIs**: admin and customer are separate roles, sessions and cookies (ADR-0014), with tests.
 - [x] **Rate limiting**: uploads, orders, contact, sign-in code requests and guesses, and admin sign-in (per IP and per account), in `src/shared/rate-limit`.
 - [x] **Server-side input validation**: zod request shapes plus the use-case rules on every public route.
@@ -108,10 +108,8 @@ Online payment isn't built: Stripe is planned behind `FEATURE_STRIPE_ENABLED` (o
 - [ ] **Lazy loading**: step and FAQ photos load lazily; audit the rest.
 - [ ] **Core Web Vitals, unnecessary JavaScript, slow connections**: not measured.
 - [ ] **Console errors and broken images**: none on the pages checked in headless runs; do a full pass.
-- [x] **Database indexes, once the admin screens are ready for launch**: migration `admin_query_indexes` adds `orders(pickupDate)`, `orders(accountId, createdAt)`, `items(orderId)`, `items(status)`, `payments(createdAt)`.
-  - [x] `Order` `@@index([createdAt])` landed. The `pickupDate` index was added and then dropped, because Today's Schedule reads Appointments now.
-  - `Item` `@@index([orderId])`: missing everywhere. Postgres doesn't index foreign keys on its own, and Prisma doesn't add one.
-  - Then add indexes for whatever the finished admin screens (Orders queue, Calendar, Messages) filter or sort on that isn't covered, and check the busiest queries with `EXPLAIN ANALYZE` against production-sized data.
+- [x] **Database indexes, once the admin screens are ready for launch**: migration `admin_query_indexes` adds `orders(pickupDate)`, `orders(accountId, createdAt)`, `items(orderId)`, `items(status)`, `payments(createdAt)`; `orders(createdAt)`, `appointments(startsAt)` and the Messages, Inventory, Reviews and Notifications indexes are in `schema.prisma` too.
+  - [ ] Check the busiest queries (Overview, Orders list, Calendar, Messages) with `EXPLAIN ANALYZE` against production-sized data before adding more.
 
 ### Links & navigation
 - [ ] **Every nav and footer link**: checked in headless runs (Services, Gallery, Process, About, Contact, and the Terms and Privacy PDFs). Do a full manual pass.
@@ -145,7 +143,7 @@ Online payment isn't built: Stripe is planned behind `FEATURE_STRIPE_ENABLED` (o
 - [ ] Accept the required agreements.
 - [ ] Complete checkout. *Today: the booking submits and shows Zelle deposit instructions; there's no online payment.*
 - [ ] Confirm payment. *Today: the owner marks the Zelle deposit received with Mark Paid (Overview → Needs Attention → Pending Payments).*
-- [ ] Confirm the booking appears in the customer's account. *Needs "My bookings".*
+- [ ] Confirm the booking appears in the customer's account. *My bookings (`/account`) is built, but it sits behind `FEATURE_CUSTOMER_SIGN_IN_ENABLED`, which needs Resend for sign-in codes.*
 - [ ] Confirm the customer receives the confirmation email. *Needs Resend.*
 - [ ] Confirm the booking appears in the admin dashboard. *It does on the Overview (Recent Orders), verified locally 2026-09-30; repeat on production.*
 - [ ] Test admin actions on the booking.
@@ -154,9 +152,9 @@ Online payment isn't built: Stripe is planned behind `FEATURE_STRIPE_ENABLED` (o
 
 ## Admin Overview: replace sample data and placeholders with real data
 
-The Overview (`/admin`, design `scratch/overview-dashboard.jpeg`) shows sample data where nothing records the real thing yet. Sample figures live in `src/features/admin-overview/sample-data.ts`, are marked `TODO(sample-data)`, and carry a dashed "Sample" tag on the page. Delete each one as its real source lands.
+The Overview (`/admin`, design `scratch/overview-dashboard.jpeg`) no longer shows any sample data: `sample-data.ts` and every `TODO(sample-data)` marker are gone (checked 2026-11-23). What's left below is placeholders and design extras.
 
-**Sample data (shown now, not real):**
+**Sample data (all replaced):**
 - [x] **Unread Messages** count: real count of CUSTOMER Messages with `readAt` null in unarchived Conversations; its dialog (`?attention=messages`) has Mark read and an email Reply.
 - [x] **Low Stock Items** count: real count of active Inventory Items with `stock <= lowStockAt`; `?attention=low-stock` lists them with Adjust stock. Items are added from the Inventory screen (`/admin/inventory`).
 - [x] **Recent Reviews**: the latest PUBLISHED ones, with `?reviews=all` (Publish, Hide, Reply). Follow-up: how reviews arrive (a link sent after Completed via Request Review, or imported from Google/Instagram); until then the panel shows an empty state.
@@ -166,10 +164,11 @@ The Overview (`/admin`, design `scratch/overview-dashboard.jpeg`) shows sample d
 - [x] **Order #: ATU-1008 numbers** in Recent Orders and Today's Schedule (#119).
 - [x] **Today's Schedule: return drop-offs.** It reads SCHEDULED Appointments of both kinds (#119); a Return now appears once the owner books one from Order detail or Ready to Return ("Book return visit").
 - [x] **Schedule Item: Reschedule.** Done from the dialog (`?visit=<id>&reschedule=1`): any slot in the booking window, no customer lead time (only slots not yet started), two visits may share a slot (booking has no capacity rule), confirm step, customer emailed after a real change. Moves the Appointment only, never the Order's booked collection time. Idempotent on the time the owner saw (no key column; ADR-0012).
-- [ ] **Reschedule / Return polish.** A failed customer email after a saved change is only warned about on screen (no outbox, ADR-0006); a cancelled Return row is reused on rebooking, but nothing cancels Appointments yet; booking will read operating_hours (ADR-0016) instead of pickup-window.ts, and this picker with it; the Calendar should reuse VisitSlotPicker.
+- [ ] **Reschedule / Return polish.** A failed customer email after a saved change is only warned about on screen (no outbox, ADR-0006). A cancelled Return row is reused on rebooking, but nothing cancels Appointments yet. (Done: the picker reads Settings' operating hours like booking does, and the Calendar opens the same Schedule Item dialog, so it reuses `VisitSlotPicker`.)
 - [x] **Schedule Item: completing a visit moves the pairs.** "Mark as Completed" now also moves the Order's pairs in the same transaction: a Collection takes each Awaiting Sneakers pair to In Progress (audit `STATUS_TRANSITION`, reason `COLLECTION_COMPLETED`), a Return each Ready for Drop-Off/Shipping pair to Completed (reason `RETURN_COMPLETED`). Pairs not yet approved, or held on the Deposit or Balance, stay, and the dialog lists who moved and who didn't, and why. A replay changes nothing. There's still no `completedAt` column; add one if the Calendar wants it.
-- [ ] **"Revenue" as payments received** rather than booked estimates, once payments are confirmed through Payment rows (#119 + the Payments screen).
-- [x] **Links "View all orders" and "View calendar"** open the All orders (`?orders=all`) and Upcoming visits (`?visits=upcoming`) dialogs. "View all orders" can move to the Orders screen once it exists; the Calendar screen now exists (`/admin/calendar`), but "View calendar" still opens the Upcoming visits dialog rather than linking there.
+- [ ] **"Revenue" as payments received** rather than booked estimates. Unblocked: Payments are confirmed through Payment rows and the Payments screen exists (#161), but `get-admin-overview.ts` still sums `liveEstimate(order)` as `bookedRevenue`. Decide whether the card shows received, booked, or both.
+- [x] **Links "View all orders" and "View calendar"** open the All orders (`?orders=all`) and Upcoming visits (`?visits=upcoming`) dialogs (`panels/overview-panels.tsx`).
+  - [ ] Both screens exist now (`/admin/orders`, `/admin/calendar`). Decide whether these links go there instead of the dialogs (a two-line change).
 - [x] **Links:** "View orders" and "View all": Recent Orders, Today's Schedule and Reviews link to their screens; the Low Stock dialog links to Inventory.
 - [x] **Recent Orders row "…" menu:** Open order, Mark Paid (the pending Deposit, else Balance, through `confirmPayment` by its own method; Pending Payments picks another) and Cancel order (`cancelOrder`, each live pair through `transitionItemStatus`).
 - [ ] **Needs Attention panels are read-only except Mark Paid:** Ready to Return and Needs a Quote list their Orders and link to the Order dialog (`?order=`), where the actions live. The Ready to Return stat card no longer links to `Orders?status=READY_FOR_PICKUP_SHIPPING`; it opens the panel. Pending Payments now lists Deposits and Balances (tabs, Mark Paid with a Zelle/Cash choice); the Order dialog's Payment Information also marks a Balance received.
@@ -221,20 +220,18 @@ The Overview (`/admin`, design `scratch/overview-dashboard.jpeg`) shows sample d
     - GitHub auto-dismissed it as Dependabot alert #39 (development scope).
   - **Don't run `npm audit fix --force`.** It "fixes" this by downgrading `eslint-config-next` to 14.2.35, which breaks the lint setup on Next 16 and brings in a vulnerable `glob` (GHSA-5j98-mcp5-4vw2).
   - **Re-check** when `braces` > 3.0.3 is published: `npm update braces` should then clear it with a lockfile-only change, no override needed.
-  - **Also due:** bump `next` and `eslint-config-next` to 16.3.8 once it's 7 days old (2026-10-07, the local `min-release-age`).
+  - **Still 3.0.3** (checked 2026-11-23). `next` is on 16.3.8; `eslint-config-next` is still 16.3.6, so bump it to match.
 - [ ] **Turn on GitHub's security settings** (repo admin only, Settings → Code security). Checked 2026-10-01: secret scanning is **on**; Dependabot security updates and push protection are still **off**. See `docs/DEPLOYMENT.md`.
 - [ ] **Content-Security-Policy: nonce-based scripts.** The policy is **enforced** since 2026-11-17 (`CSP_REPORT_ONLY=true` falls back to report-only). Still open: replacing `'unsafe-inline'` in `script-src` with a per-request nonce. A nonce makes every page render dynamically, giving up the cached customer pages: decide that trade first. Steps if it goes ahead:
-  1. Report-Only: browse a preview (landing, services, booking with a photo upload, admin) and collect violations.
-  2. Tighten sources to what's actually used.
-  3. Generate a per-request nonce in `src/proxy.ts` (widen its matcher to pages), pass it to Next, and replace `'unsafe-inline'` in `script-src` with `'nonce-…' 'strict-dynamic'`.
-  4. Rename the header to `Content-Security-Policy` (enforce) once a preview shows no violations.
+  1. Generate a per-request nonce in `src/proxy.ts` (widen its matcher to pages), pass it to Next, and replace `'unsafe-inline'` in `script-src` with `'nonce-…' 'strict-dynamic'`.
+  2. Deploy a preview with `CSP_REPORT_ONLY=true`, browse it (landing, services, booking with a photo upload, admin, the Silktide banner) and fix violations before enforcing.
 - [ ] **HSTS preload.** HSTS is sent with `includeSubDomains` but without `preload`. Add `preload` and submit the domain at hstspreload.org only once every subdomain serves HTTPS; it's hard to undo.
 - [ ] **Before turning on `FEATURE_CUSTOMER_SIGN_IN_ENABLED`:** set `RESEND_API_KEY` and `EMAIL_FROM` (a sender on a domain verified in Resend). Without them, sign-in codes only reach the server log and customers can't sign in (ADR-0014).
 - [x] **Customer "my bookings" page.** `/account` lists a signed-in customer's own Orders and photos (read-only, behind `FEATURE_CUSTOMER_SIGN_IN_ENABLED`). Follow-up: self-serve cancel/reschedule.
 - [ ] **Move admins to email sign-in codes** once Resend is live, and retire the interim admin password login (ADR-0005 addendum).
 - [ ] **Legacy orders with a blank `contactPhone`.** The ADR-0014 migration marked pre-booking-flow smoke-test orders that had no phone with `''`. Check production for any before launch.
 - [x] **Landing booking panel copy** now matches the catalog and ADR-0010 (#105): prices come from `SERVICE_CATALOG`, no prepaid-label promise, and the local tab is "Local Drop-Off".
-- [ ] **Release back-merge PR can't be opened automatically.** `release.yml`'s `back-merge-to-develop` job pushes `chore/back-merge-<sha>`, but `gh pr create` fails with "GitHub Actions is not permitted to create or approve pull requests" (repo setting is off). Turning the setting on isn't enough: PRs opened with `GITHUB_TOKEN` don't trigger CI, and `develop` requires the `test` check. Fix by giving the job a fine-grained PAT secret (Contents + Pull requests write) for `gh pr create`, or have the job print a compare link for a manual PR instead of failing. Pending now (checked 2026-10-01): five branches, `chore/back-merge-{ce98fe9,6ed92a8,78d9eba,a53335c,ca3b744}`, never reached `develop`, so `develop`'s `package.json` says 0.2.1 while `main` is 0.5.0. Only `package.json` and `package-lock.json` differ. One PR from `main` into `develop` would reconcile them, and then the stale branches can be deleted.
+- [ ] **Release back-merge PR can't be opened automatically.** `release.yml`'s `back-merge-to-develop` job pushes `chore/back-merge-<sha>`, but `gh pr create` fails with "GitHub Actions is not permitted to create or approve pull requests" (repo setting is off). Turning the setting on isn't enough: PRs opened with `GITHUB_TOKEN` don't trigger CI, and `develop` requires the `test` check. Fix by giving the job a fine-grained PAT secret (Contents + Pull requests write) for `gh pr create`, or have the job print a compare link for a manual PR instead of failing. Checked 2026-11-23: the job still ends at `gh pr create` (the 0.7.1 back-merge, #176, was opened by hand), but `develop` and `main` both say 0.7.1 now, so nothing has drifted. Eleven `chore/back-merge-*` branches are left on the remote: ten are merged into `develop`, and `c7d07b4` (0.7.0) was superseded by `8bfc4b4` (0.7.1). Delete them all.
 
 ## Client feedback — landing page & booking flow (2026-09-26)
 Raw feedback checked against current code. Items already done or already
@@ -253,6 +250,14 @@ tracked elsewhere are marked; everything else is new.
 - [x] **CTA copy: "Book a restoration" → "Book Now."** Done in `src/features/landing/book-restoration-cta.tsx`.
 - [x] **Continue-button warnings are announced by screen readers**: each step's `role="status"` warning (service, details, schedule, contact) is now always in the page and fills in when needed, so the change is announced.
 - [ ] **Photo dropzone nit** (`src/features/booking/pair-form.tsx`): a drop that misses the dropzone itself still makes the browser open the file (a window-level `dragover`/`drop` guard would cover that). (The per-photo remove control this entry also asked for exists now.)
+
+## Client feedback: handoff options, fees, bundles, fixes (2026-12-01)
+Plan, estimate and DJ's open decisions: `docs/plans/feedback-2026-12-01.md` (client doc: `docs/plans/feeback_12_1_26.MD`).
+- [ ] **PR 1 Quick fixes & copy**: "Learn more" links, cookie icon, drop the duplicate sticky Book bar, copy table, brand strip as text. Rush, the Suede total, Contact CTAs and logo alt text already work: wording changes only (see the plan's item check).
+- [ ] **PR 2 Bundles + Services page**: new 4-bundle lineup (tagline, value line, tag), Services page Add-ons/Bundles/Pickup & Shipping sections. Before Dec 21 (boot deal).
+- [ ] **PR 3 Handoff domain**: ADR-0018, `MEETUP` method, handoff fee by ZIP zone, Order columns, `submitOrder` validation. Supersedes the "Return leg" decision below (customer name becomes "Pickup & Return").
+- [ ] **PR 4 Booking Step 3 UI**: three handoff cards, validation, fee in summary and Review. Needs the prototype `booking-step3-handoff.html` in `scratch/`.
+- [ ] **PR 5 Fees everywhere else**: email, admin Order detail, Settings Meetup switch, homepage/FAQ/bundle copy, sitewide "Local Drop-Off" rename.
 
 ## Still to grill (architecture/design/decisions not yet interviewed)
 - [x] **Return leg** (decided 2026-09-28): the local Fulfillment Method is **Local Drop-Off** (renamed from "Pickup" on the site and in the docs): DJ collects the pair at a booked time and drops it back off. Mail-In pairs are shipped back. The status reads "Ready for Drop-Off/Shipping"; code names (`PICKUP`, `READY_FOR_PICKUP_SHIPPING`, `pickupDate`) are unchanged, so no migration.
