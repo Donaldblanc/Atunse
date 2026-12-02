@@ -17,7 +17,7 @@
 
 ## Git and releases
 - `develop` and `main` are protected: PRs only, the `test` check must pass, and the branch must be up to date. `main` only accepts `release/*` or `hotfix/*`.
-- **Release back-merges don't land.** `release.yml` can't open the back-merge PR (Actions isn't allowed to create PRs), so `develop`'s `package.json` lags `main`. 5 `chore/back-merge-*` branches are waiting (TODO, Housekeeping).
+- **Release back-merges don't land.** `release.yml` can't open the back-merge PR (Actions isn't allowed to create PRs), so open the `main` → `develop` back-merge PR by hand after each release (as with #176). Stale `chore/back-merge-*` branches can be deleted (TODO, Housekeeping).
 - A stacked PR merged into a branch that has already merged never reaches `develop` (#123 needed #125 to land it). Retarget stacked PRs to `develop` before merging them.
 - The owner merges and switches branches between turns. Check `git branch --show-current` and the PR state before committing or pushing.
 

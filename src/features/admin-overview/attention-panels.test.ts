@@ -123,7 +123,7 @@ describe("getReadyToReturn", () => {
     const local = await book(
       orders,
       "2026-09-28T14:00:00Z",
-      order({ fulfillment: { method: "PICKUP", address: { line1: "1 A St", line2: null, city: "New York", state: "NY", zip: "10001" }, date: "2026-10-03", slot: "4:30 PM – 5:00 PM" } }),
+      order({ fulfillment: { method: "PICKUP", address: { line1: "1 A St", line2: null, city: "New York", state: "NY", zip: "10001" }, date: "2026-10-03", slot: "4:30 PM – 5:00 PM", accessNotes: null } }),
     );
     local.items[0]!.status = "READY_FOR_PICKUP_SHIPPING";
 

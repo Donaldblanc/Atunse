@@ -47,8 +47,8 @@ export default async function BookingPage() {
   // Read on the server so the address never needs a NEXT_PUBLIC variable.
   const cancelEmail = process.env.CONTACT_EMAIL?.trim() || null;
   const [catalog, settings] = await Promise.all([loadCatalog(), loadSiteSettings()]);
-  // Settings can switch both Fulfillment Methods off: nothing can be booked online then.
-  const bookingOpen = settings.allowLocalDropOff || settings.allowMailIn;
+  // Settings can switch every Fulfillment Method off: nothing can be booked online then.
+  const bookingOpen = settings.allowLocalDropOff || settings.allowLocalMeetup || settings.allowMailIn;
   return (
     <div className="landing" id="landing-root">
       <SiteNav active="booking" />

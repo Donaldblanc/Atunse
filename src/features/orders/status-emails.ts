@@ -11,6 +11,7 @@
 
 import { Money } from "@/shared/money/money";
 import { livePairs, orderNumber, quotedTotal, type Item, type ItemStatus, type Order } from "./domain";
+import { handoffFeeLine, MEETUP_LOCATION } from "./handoff-fees";
 import { RUSH_FEE_CENTS } from "./service-catalog";
 
 export interface StatusEmail {
@@ -83,6 +84,10 @@ export function quoteSentEmail(order: Order, item: Item): StatusEmail {
     lines.push(`With the ${Money.fromCents(RUSH_FEE_CENTS).format()} Rush fee, your total is ${total.format()}.`);
   }
 
+  // The Handoff Fee sits inside the total (ADR-0018); say so, so the total isn't a surprise.
+  const feeLine = handoffFeeLine(order.fulfillment.method, { feeCents: order.handoffFee.cents, waived: false });
+  if (total && order.handoffFee.cents > 0 && feeLine) lines.push(`${feeLine} is included in your total of ${total.format()}.`);
+
   const deposit = depositLine(order);
   if (deposit) lines.push(deposit);
   const balance = balanceLine(order, "before your sneakers come back to you");
@@ -98,17 +103,19 @@ export function readyEmail(order: Order, item: Item): StatusEmail {
   const single = order.items.length === 1;
   const name = pairName(order, item);
   const { fulfillment } = order;
-  const { address } = fulfillment;
-  const place = `${address.line1}, ${address.city}, ${address.state} ${address.zip}`;
+  const place = fulfillment.method === "MEETUP" ? MEETUP_LOCATION : fulfillment.address;
+  const placeLine = `${place.line1}, ${place.city}, ${place.state} ${place.zip}`;
 
   const lines = [
     `Hi ${order.contactName},`,
     single ? `Good news: your sneakers from booking ${reference} are finished and ready to come back to you.` : `Good news: ${name} from booking ${reference} is finished and ready to come back to you.`,
     fulfillment.method === "PICKUP"
-      ? `Local Drop-Off: DJ will bring ${single ? "them" : "it"} back to ${place}. We'll be in touch to settle a time.`
-      : `Mail-In: ${single ? "they're" : "it's"} ready to ship back to ${place}, and we'll send ${single ? "them" : "it"} on shortly.`,
+      ? `Local Drop-Off: DJ will bring ${single ? "them" : "it"} back to ${placeLine}. We'll be in touch to settle a time.`
+      : fulfillment.method === "MEETUP"
+        ? `Local Meetup: ${single ? "they're" : "it's"} ready for you to collect from DJ at ${placeLine}. We'll be in touch to settle a time.`
+        : `Mail-In: ${single ? "they're" : "it's"} ready to ship back to ${placeLine}, and we'll send ${single ? "them" : "it"} on shortly.`,
   ];
-  const balance = balanceLine(order, fulfillment.method === "PICKUP" ? "when DJ brings them back" : "before we ship them");
+  const balance = balanceLine(order, fulfillment.method === "PICKUP" ? "when DJ brings them back" : fulfillment.method === "MEETUP" ? "when we meet to hand them back" : "before we ship them");
   if (balance) lines.push(balance);
   lines.push("Thank you for trusting us with your sneakers.");
   return { subject: `Your sneakers are ready (${reference})`, body: lines.join("\n\n") };

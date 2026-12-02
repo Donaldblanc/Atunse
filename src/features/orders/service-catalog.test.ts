@@ -13,8 +13,10 @@ import {
   serviceNotes,
   estimateItem,
   estimateOrder,
+  itemsSubtotal,
   InvalidServiceSelectionError,
   isBundleAvailable,
+  isSeasonalBundle,
   itemRequiresQuote,
   RUSH_FEE_CENTS,
   assertBundleBookable,
@@ -99,27 +101,44 @@ describe("estimateBundleItems", () => {
   });
 
   it("adds each pair's own Add-ons on top of its share", () => {
-    const shares = estimateBundleItems(C, "revival", [[], ["laces", "deodorizing"], ["waterproofing"]]);
-    expect(shares.map((s) => s.estimate.cents)).toEqual([5000, 5000 + 1500 + 1000, 5000 + 500]);
-    expect(shares.reduce((sum, s) => sum + s.estimate.cents, 0)).toBe(15000 + 1500 + 1000 + 500);
+    const shares = estimateBundleItems(C, "fresh-three", [[], ["laces", "deodorizing"], ["waterproofing"]]);
+    expect(shares.map((s) => s.estimate.cents)).toEqual([4500, 4500 + 1500 + 1000, 4500 + 500]);
+    expect(shares.reduce((sum, s) => sum + s.estimate.cents, 0)).toBe(13500 + 1500 + 1000 + 500);
   });
 
   it("allows only Add-ons per pair: the Bundle's other Services come with it", () => {
-    expect(() => estimateBundleItems(C, "revival", [["premium"], [], []])).toThrow(/only add-ons/);
-    expect(() => estimateBundleItems(C, "revival", [["laces", "laces"], [], []])).toThrow(InvalidServiceSelectionError);
+    expect(() => estimateBundleItems(C, "fresh-three", [["premium"], [], []])).toThrow(/only add-ons/);
+    expect(() => estimateBundleItems(C, "fresh-three", [["laces", "laces"], [], []])).toThrow(InvalidServiceSelectionError);
   });
 });
 
 describe("estimateOrder", () => {
   it("adds Rush once per Order and takes a 50% Deposit", () => {
     const item = estimateItem(C, { serviceIds: ["standard"], material: "Leather" });
-    const result = estimateOrder({ items: [item], rush: true });
+    const result = estimateOrder({ items: [item], rush: true, handoffFeeCents: 0 });
     expect(result.estimate.cents).toBe(3000 + RUSH_FEE_CENTS);
     expect(result.deposit.cents).toBe(2500);
   });
 
+  it("adds the Handoff Fee like Rush: inside the estimate, so inside the 50% Deposit", () => {
+    const item = estimateItem(C, { serviceIds: ["standard"], material: "Leather" });
+    const withFee = estimateOrder({ items: [item], rush: false, handoffFeeCents: 1000 });
+    expect(withFee.estimate.cents).toBe(4000);
+    expect(withFee.deposit.cents).toBe(2000);
+    const both = estimateOrder({ items: [item], rush: true, handoffFeeCents: 1500 });
+    expect(both.estimate.cents).toBe(3000 + RUSH_FEE_CENTS + 1500);
+    expect(both.deposit.cents).toBe(Math.floor((3000 + RUSH_FEE_CENTS + 1500) / 2));
+    // A waived or Meetup fee is zero.
+    expect(estimateOrder({ items: [item], rush: false, handoffFeeCents: 0 }).estimate.cents).toBe(3000);
+  });
+
+  it("measures the subtotal before Rush and the fee", () => {
+    const item = estimateItem(C, { serviceIds: ["standard"], material: "Leather" });
+    expect(itemsSubtotal([item, item]).cents).toBe(6000);
+  });
+
   it("rounds the Deposit down to the cent", () => {
-    const result = estimateOrder({ items: [{ estimate: Money.fromCents(2525), isMinimum: true }], rush: false });
+    const result = estimateOrder({ items: [{ estimate: Money.fromCents(2525), isMinimum: true }], rush: false, handoffFeeCents: 0 });
     expect(result.deposit.cents).toBe(1262);
     expect(result.isMinimum).toBe(true);
   });
@@ -133,11 +152,11 @@ describe("catalog display prices", () => {
       C.services.map((s) => [s.id, { price: formatServicePrice(s), notes: serviceNotes(s) }]),
     );
     expect(shown).toEqual({
-      standard: { price: "$30", notes: ["+$10 for Suede"] },
-      premium: { price: "$50", notes: ["+$10 for Suede"] },
-      oxidation: { price: "Midsole from $25+", notes: ["Sole from $40+"] },
-      painting: { price: "Starting at $40+", notes: [] },
-      reglue: { price: "Starting at $50+", notes: [] },
+      standard: { price: "$30", notes: ["Suede pairs add $10"] },
+      premium: { price: "$50", notes: ["Suede pairs add $10"] },
+      oxidation: { price: "Midsole from $25", notes: ["Sole from $40"] },
+      painting: { price: "Starting at $40", notes: [] },
+      reglue: { price: "Starting at $50", notes: [] },
       laces: { price: "$15", notes: [] },
       deodorizing: { price: "$10", notes: [] },
       waterproofing: { price: "$5", notes: [] },
@@ -185,7 +204,7 @@ describe("isBundleAvailable", () => {
   });
 
   it("never closes a Bundle without an end date, and gives it Premium Clean", () => {
-    const revival = catalogBundle(C, "revival");
+    const revival = catalogBundle(C, "fresh-three");
     expect(isBundleAvailable(revival, new Date("2099-01-01T00:00:00Z"))).toBe(true);
     expect(bundlePairServiceIds(revival)).toEqual(["premium"]);
     expect(bundlePairServiceIds(promo)).toEqual(["standard"]);
@@ -214,7 +233,7 @@ describe("the Suede Fee (largest per-service amount, charged once)", () => {
 describe("inactive and ended catalog entries", () => {
   const catalog: Catalog = {
     services: C.services.map((s) => (s.id === "reglue" ? { ...s, active: false } : s)),
-    bundles: C.bundles.map((b) => (b.id === "revival" ? { ...b, active: false } : b)),
+    bundles: C.bundles.map((b) => (b.id === "fresh-three" ? { ...b, active: false } : b)),
   };
 
   it("still price and name past Items, but new bookings refuse them", () => {
@@ -222,14 +241,23 @@ describe("inactive and ended catalog entries", () => {
     expect(serviceName(catalog, "reglue")).toBe("Reglue");
     expect(() => assertServicesBookable(catalog, ["reglue"])).toThrow(/Reglue isn't available any more/);
     expect(() => assertServicesBookable(catalog, ["standard"])).not.toThrow();
-    expect(() => assertBundleBookable(catalog, "revival", new Date("2026-11-01T00:00:00Z"))).toThrow(/isn't available any more/);
+    expect(() => assertBundleBookable(catalog, "fresh-three", new Date("2026-11-01T00:00:00Z"))).toThrow(/isn't available any more/);
     expect(() => assertBundleBookable(catalog, "fall-boots", new Date("2026-12-23T00:00:00Z"))).toThrow("This promotion has ended.");
-    expect(assertBundleBookable(catalog, "collector", new Date("2026-11-01T00:00:00Z")).id).toBe("collector");
+    expect(assertBundleBookable(catalog, "collectors-triple", new Date("2026-11-01T00:00:00Z")).id).toBe("collectors-triple");
   });
 
   it("names an id the catalog no longer has by the raw id instead of throwing", () => {
     expect(serviceName(catalog, "gone")).toBe("gone");
     expect(bundleName(catalog, "gone")).toBe("gone");
     expect(itemRequiresQuote(catalog, ["gone"])).toBe(false);
+  });
+});
+
+describe("isSeasonalBundle", () => {
+  it("is true for a SEASONAL tag or an end date, false for standing Bundles", () => {
+    expect(isSeasonalBundle(catalogBundle(C, "fall-boots"))).toBe(true);
+    expect(isSeasonalBundle({ ...catalogBundle(C, "fresh-three"), tag: "seasonal" })).toBe(true);
+    expect(isSeasonalBundle(catalogBundle(C, "fresh-three"))).toBe(false);
+    expect(isSeasonalBundle(catalogBundle(C, "revival-pack"))).toBe(false);
   });
 });

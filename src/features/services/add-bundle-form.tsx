@@ -22,6 +22,21 @@ export function AddBundleForm({ closeHref }: { closeHref: string }) {
         <input id="sv-new-bundle-price" name="priceDollars" type="number" min="0" step="0.01" required className="sv-input" />
       </label>
 
+      <label className="sv-field" htmlFor="sv-new-bundle-tag">
+        <span className="sv-label">Badge (optional)</span>
+        <input id="sv-new-bundle-tag" name="tag" type="text" maxLength={20} placeholder="BEST VALUE" className="sv-input" />
+      </label>
+
+      <label className="sv-field" htmlFor="sv-new-bundle-tagline">
+        <span className="sv-label">Tagline (optional)</span>
+        <input id="sv-new-bundle-tagline" name="tagline" type="text" maxLength={120} className="sv-input" />
+      </label>
+
+      <label className="sv-field" htmlFor="sv-new-bundle-value">
+        <span className="sv-label">Value line (optional)</span>
+        <input id="sv-new-bundle-value" name="valueLine" type="text" maxLength={120} placeholder="Worth $150–180 · Save up to $45" className="sv-input" />
+      </label>
+
       <label className="sv-field" htmlFor="sv-new-bundle-perks">
         <span className="sv-label">Perks (one per line)</span>
         <textarea id="sv-new-bundle-perks" name="perks" rows={4} className="sv-textarea" />

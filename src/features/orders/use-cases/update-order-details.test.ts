@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { UnauthorizedError, type ActingUser } from "@/features/accounts/authz";
 import { Money } from "@/shared/money/money";
+import { fulfillmentAddress } from "../domain";
 import { InMemoryOrderRepository } from "../repositories/in-memory-order-repository";
 import { ItemNotFoundError, OrderChangedError, OrderNotFoundError, type NewOrderInput } from "../repositories/order-repository";
 import { addOrderNote } from "./add-order-note";
@@ -10,7 +11,7 @@ const ADMIN: ActingUser = { accountId: "acc_admin", role: "ADMIN" };
 const CUSTOMER: ActingUser = { accountId: "acc_1", role: "CUSTOMER" };
 
 let counter = 0;
-async function bookOrder(pairs = 1) {
+async function bookOrder(pairs = 1, fulfillment: NewOrderInput["fulfillment"] = { method: "MAIL_IN", address: { line1: "1 Main St", line2: null, city: "Austin", state: "TX", zip: "73301" }, preferredDate: null }) {
   counter += 1;
   const orders = new InMemoryOrderRepository();
   const input: NewOrderInput = {
@@ -20,7 +21,7 @@ async function bookOrder(pairs = 1) {
     contactPhone: "2125550142",
     policyAcceptedAt: new Date(),
     terms: { version: "v1", url: "/terms.pdf", sha256: "x", acknowledgments: {} },
-    fulfillment: { method: "MAIL_IN", address: { line1: "1 Main St", line2: null, city: "Austin", state: "TX", zip: "73301" }, preferredDate: null },
+    fulfillment,
     rush: false,
     estimate: Money.fromCents(3000 * pairs),
     estimateIsMinimum: false,
@@ -48,7 +49,7 @@ async function bookOrder(pairs = 1) {
 
 /** The form's values as the Order currently has them, with `overrides` applied. */
 function rawFor(order: Awaited<ReturnType<typeof bookOrder>>["order"], overrides: Partial<RawOrderDetails> = {}): RawOrderDetails {
-  const { address } = order.fulfillment;
+  const address = fulfillmentAddress(order.fulfillment) ?? { line1: "", line2: null, city: "", state: "", zip: "" }; // a Meetup has none
   return {
     contactName: order.contactName,
     contactEmail: order.contactEmail,
@@ -120,6 +121,24 @@ describe("cleanOrderDetails state rules", () => {
   });
 });
 
+describe("a Local Meetup order (no address)", () => {
+  const meetup = { method: "MEETUP" as const, date: "2026-10-03", slot: "4:30 PM – 5:00 PM" };
+
+  it("has no address to validate: a blank form is fine and carries none", async () => {
+    const { order } = await bookOrder(1, meetup);
+    const cleaned = cleanOrderDetails(rawFor(order), "MEETUP");
+    expect(cleaned.ok && cleaned.details.address).toBeNull();
+  });
+
+  it("saves the contact and pairs and leaves the order without an address", async () => {
+    const { orders, order } = await bookOrder(1, meetup);
+    expect(await save(orders, order, rawFor(order, { contactName: "Sam Lee" }))).toEqual({ ok: true, outcome: "updated" });
+    expect(order.contactName).toBe("Sam Lee");
+    expect(order.fulfillment).toEqual(meetup);
+    expect(orders.orderAuditEntries.map(({ metadata }) => metadata)).toEqual([{ fields: ["contactName"] }]);
+  });
+});
+
 describe("updateOrderDetails", () => {
   it("rejects a non-admin caller before touching anything", async () => {
     const { orders, order } = await bookOrder();
@@ -144,7 +163,7 @@ describe("updateOrderDetails", () => {
     expect(await save(orders, order, raw)).toEqual({ ok: true, outcome: "updated" });
 
     expect(order.contactName).toBe("Sam Lee");
-    expect(order.fulfillment.address.line2).toBe("Apt 2");
+    expect(fulfillmentAddress(order.fulfillment)!.line2).toBe("Apt 2");
     expect(order.items[0]).toMatchObject({ size: "10", condition: "Good" });
     expect(order.updatedAt.getTime()).toBeGreaterThan(before.getTime());
     expect(orders.auditEntries.map(({ action, itemId, actorAccountId, metadata }) => ({ action, itemId, actorAccountId, metadata }))).toEqual([

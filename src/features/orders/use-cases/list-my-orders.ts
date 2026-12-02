@@ -88,7 +88,7 @@ export async function listMyOrders(
         bookedOn: bookedFormat.format(order.createdAt),
         fulfillment: FULFILLMENT_LABELS[fulfillment.method],
         when:
-          fulfillment.method === "PICKUP"
+          fulfillment.method !== "MAIL_IN"
             ? `${calendarDay(fulfillment.date)}, ${fulfillment.slot}`
             : fulfillment.preferredDate
               ? calendarDay(fulfillment.preferredDate)

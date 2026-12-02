@@ -35,10 +35,14 @@ enum ItemStatus {
   CANCELLED
 }
 
-// CONTEXT.md: exactly two ways sneakers reach the shop. There is no drop-off.
+// CONTEXT.md: how sneakers reach the shop and come back the same way: DJ
+// collects and returns them (PICKUP, "Local Drop-Off" until the rename), a
+// Local Meetup at DJ's spot (MEETUP, no address), or Mail-In. There is no
+// walk-in drop-off. ADR-0018.
 enum FulfillmentMethod {
   PICKUP
   MAIL_IN
+  MEETUP
 }
 
 // CONTEXT.md: Payment. The Deposit comes first; the Balance is the rest.
@@ -194,15 +198,27 @@ model Order {
 
   // Where the sneakers come from: the Pickup address (NY/NJ/CT) or the
   // Mail-In customer's shipping address (ADR-0010: captured, not labelled).
+  // A Local Meetup has no address (the shop's fixed spot), so these are null.
   fulfillmentMethod FulfillmentMethod
-  addressLine1      String
+  addressLine1      String?
   addressLine2      String?
-  city              String
-  state             String
-  zip               String
-  pickupDate        DateTime?         @db.Date // Pickup only
-  pickupSlot        String? // Pickup only, e.g. "4:30 PM – 5:00 PM"
+  city              String?
+  state             String?
+  zip               String?
+  pickupDate        DateTime?         @db.Date // Pickup and Meetup: the collection date
+  pickupSlot        String? // Pickup and Meetup, e.g. "4:30 PM – 5:00 PM"
   mailInDate        DateTime?         @db.Date // Mail-In only, optional preferred date
+
+  // ADR-0018: the fee for DJ collecting and returning the pair (Pickup) or
+  // for return shipping (Mail-In), computed on the server from the zone and
+  // the order's subtotal (handoff-fees.ts); 0 for a Meetup or a waived fee.
+  // An order-level charge like Rush: it sits inside the estimate and Deposit.
+  handoffFeeCents Int     @default(0)
+  // The Pickup zone it was priced in (QUEENS_BROOKLYN, MANHATTAN_BRONX_SI,
+  // OUTSIDE_NYC); null for Meetup and Mail-In.
+  handoffZone     String?
+  // Pickup only: gate codes, doorman, where to find DJ (optional, <= 500 chars).
+  accessNotes     String?
 
   rush Boolean @default(false)
 
@@ -480,6 +496,9 @@ model Bundle {
   name           String
   priceCents     Int
   perks          String[]
+  tagline        String? // one line under the name on the site
+  valueLine      String? // e.g. "Worth $150–180 · Save up to $45"
+  tag            String? // short badge, e.g. "BEST VALUE", "SEASONAL"
   pairServiceIds String[]  @default(["premium"]) // the Services every pair of the Bundle gets
   endsAt         DateTime? // a promotion's last instant (exclusive); null = always on
   internalNotes  String?
@@ -748,6 +767,7 @@ model BusinessSettings {
 
   // Booking Settings: which Fulfillment Methods customers can book.
   allowLocalDropOff Boolean @default(true)
+  allowLocalMeetup  Boolean @default(true)
   allowMailIn       Boolean @default(true)
 
   updatedAt DateTime @updatedAt

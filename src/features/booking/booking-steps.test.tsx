@@ -96,6 +96,7 @@ describe("ConfirmationStep", () => {
       reference: "ATU-1001",
       fulfillmentMethod: "PICKUP",
       estimateCents: 8500,
+      handoffFeeCents: 0,
       estimateIsMinimum: false,
       depositCents: 4250,
       pairCount: 1,

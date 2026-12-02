@@ -13,7 +13,7 @@ const standardClean = pricedLineForService(C, "standard");
 const premiumClean = pricedLineForService(C, "premium");
 const oxidation = pricedLineForService(C, "oxidation");
 const painting = pricedLineForService(C, "painting");
-const revivalPack = pricedLineForBundle(BOOKING_BUNDLES.find((b) => b.id === "revival")!);
+const revivalPack = pricedLineForBundle(BOOKING_BUNDLES.find((b) => b.id === "fresh-three")!);
 
 describe("computeMultiServicePricing", () => {
   it("returns a 'no service selected' placeholder for an empty selection", () => {
@@ -25,7 +25,7 @@ describe("computeMultiServicePricing", () => {
     const result = computeMultiServicePricing([standardClean], "", false);
     expect(result.name).toBe("Standard Clean");
     expect(result.price).toBe("$30");
-    expect(result.priceNote).toBe("+$10 for Suede");
+    expect(result.priceNote).toBe("Suede pairs add $10");
   });
 
   it("adds the suede fee only when the material is actually Suede", () => {
@@ -40,18 +40,18 @@ describe("computeMultiServicePricing", () => {
   it("never applies the suede fee to a service without a suede fee", () => {
     const result = computeMultiServicePricing([oxidation], "Suede", false);
     expect(result.price).toBe("$25+");
-    expect(result.priceNote).toBe("Sole from $40+");
+    expect(result.priceNote).toBe("Sole from $40");
   });
 
   it("adds the rush fee on top of the base price", () => {
     const result = computeMultiServicePricing([standardClean], "Canvas", true);
     expect(result.price).toBe("$50"); // $30 base + $20 rush
-    expect(result.priceNote).toBe(`+$10 for Suede · +$${RUSH_FEE} rush`);
+    expect(result.priceNote).toBe(`Suede pairs add $10 · +$${RUSH_FEE} rush`);
   });
 
   it("adds the rush fee with no suede-fee note for a service that doesn't carry one", () => {
     const result = computeMultiServicePricing([oxidation], "Canvas", true);
-    expect(result.priceNote).toBe(`Sole from $40+ · +$${RUSH_FEE} rush`);
+    expect(result.priceNote).toBe(`Sole from $40 · +$${RUSH_FEE} rush`);
   });
 
   it("stacks suede and rush together", () => {
@@ -69,7 +69,7 @@ describe("computeMultiServicePricing", () => {
 
   it("preserves a non-suede service's own priceNote alongside the generated notes", () => {
     const result = computeMultiServicePricing([oxidation], "Canvas", false);
-    expect(result.priceNote).toBe("Sole from $40+");
+    expect(result.priceNote).toBe("Sole from $40");
   });
 
   it("drops a suedeFee service's own priceNote in favor of the generated suede note (no duplicate)", () => {
@@ -93,8 +93,8 @@ describe("computeMultiServicePricing", () => {
 
   it("prices a bundle the same way a flat-priced service prices, rush included", () => {
     const result = computeMultiServicePricing([revivalPack], "", true);
-    expect(result.name).toBe("The Revival Pack");
-    expect(result.price).toBe(`$${150 + RUSH_FEE}`);
+    expect(result.name).toBe("The Fresh Three");
+    expect(result.price).toBe(`$${135 + RUSH_FEE}`);
     expect(result.priceNote).toBe(`+$${RUSH_FEE} rush`);
   });
 });
@@ -117,7 +117,7 @@ describe("client total vs server estimate", () => {
       for (const rush of [false, true]) {
         const client = computeMultiServicePricing(main.map((id) => pricedLineForService(C, id)), material, rush, addOnLines(C, [addOns]));
         const item = estimateItem(C, { serviceIds: [...main, ...addOns], material: material === "" ? null : (material as (typeof MATERIALS)[number]) });
-        const server = estimateOrder({ items: [item], rush });
+        const server = estimateOrder({ items: [item], rush, handoffFeeCents: 0 });
         expect(client.totalCents).toBe(server.estimate.cents);
         expect(client.isMinimum).toBe(server.isMinimum);
         expect(client.price.endsWith("+")).toBe(server.isMinimum);
@@ -133,7 +133,7 @@ describe("client Bundle total vs server estimate", () => {
     for (const rush of [false, true]) {
       for (const addOnIdsByPair of [[[], [], []], perPair]) {
         const client = computeMultiServicePricing([pricedLineForBundle(bundle)], "", rush, addOnLines(C, addOnIdsByPair));
-        const server = estimateOrder({ items: estimateBundleItems(C, bundle.id, addOnIdsByPair), rush });
+        const server = estimateOrder({ items: estimateBundleItems(C, bundle.id, addOnIdsByPair), rush, handoffFeeCents: 0 });
         expect(client.totalCents).toBe(server.estimate.cents);
         expect(client.isMinimum).toBe(server.isMinimum);
       }
@@ -165,7 +165,7 @@ describe("a Suede fee the owner set", () => {
     const lines = ["standard", "painting"].map((id) => pricedLineForService(catalog, id));
     const client = computeMultiServicePricing(lines, "Suede", false);
     expect(client.priceNote).toBe("Includes +$25 Suede fee");
-    const server = estimateOrder({ items: [estimateItem(catalog, { serviceIds: ["standard", "painting"], material: "Suede" })], rush: false });
+    const server = estimateOrder({ items: [estimateItem(catalog, { serviceIds: ["standard", "painting"], material: "Suede" })], rush: false, handoffFeeCents: 0 });
     expect(client.totalCents).toBe(server.estimate.cents);
     expect(client.totalCents).toBe(3000 + 4000 + 2500);
   });

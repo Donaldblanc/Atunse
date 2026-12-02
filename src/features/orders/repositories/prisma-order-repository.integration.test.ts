@@ -73,6 +73,7 @@ function newOrder(overrides: Partial<NewOrderInput> = {}): NewOrderInput {
       address: { line1: "123 Main St", line2: "Apt 4B", city: "New York", state: "NY", zip: "10001" },
       date: "2026-10-03",
       slot: "4:30 PM – 5:00 PM",
+      accessNotes: null,
     },
     rush: false,
     estimate: Money.fromCents(3000),
@@ -144,6 +145,53 @@ describe("PrismaOrderRepository (integration)", () => {
     expect(reloaded?.deposit.cents).toBe(2500);
   });
 
+  it("round-trips a Pickup's Handoff Fee, zone and access notes (ADR-0018)", async () => {
+    const { order } = await repo.create(
+      newOrder({
+        fulfillment: {
+          method: "PICKUP",
+          address: { line1: "9 Court St", line2: null, city: "Brooklyn", state: "NY", zip: "11201" },
+          date: "2026-10-03",
+          slot: "4:30 PM – 5:00 PM",
+          accessNotes: "Gate code 1234, ring the top bell",
+        },
+        handoffFee: Money.fromCents(1000),
+        handoffZone: "QUEENS_BROOKLYN",
+        estimate: Money.fromCents(4000),
+        deposit: Money.fromCents(2000),
+      }),
+    );
+    for (const found of [order, (await repo.findById(order.id))!]) {
+      expect(found.handoffFee.cents).toBe(1000);
+      expect(found.handoffZone).toBe("QUEENS_BROOKLYN");
+      expect(found.accessNotes).toBe("Gate code 1234, ring the top bell");
+      expect(found.fulfillment).toEqual({
+        method: "PICKUP",
+        address: { line1: "9 Court St", line2: null, city: "Brooklyn", state: "NY", zip: "11201" },
+        date: "2026-10-03",
+        slot: "4:30 PM – 5:00 PM",
+        accessNotes: "Gate code 1234, ring the top bell",
+      });
+    }
+    // The estimate keeps the fee inside it, so the quoted total and Balance do too.
+    expect((await repo.findById(order.id))!.estimate.cents).toBe(4000);
+  });
+
+  it("stores a Local Meetup without an address or a fee, with its date and slot and a COLLECTION Appointment (ADR-0018)", async () => {
+    const { order } = await repo.create(newOrder({ fulfillment: { method: "MEETUP", date: "2026-10-03", slot: "4:30 PM – 5:00 PM" } }));
+    const found = (await repo.findById(order.id))!;
+    expect(found.fulfillment).toEqual({ method: "MEETUP", date: "2026-10-03", slot: "4:30 PM – 5:00 PM" });
+    expect(found.handoffFee.cents).toBe(0);
+    expect(found.handoffZone).toBeNull();
+    expect(found.accessNotes).toBeNull();
+    expect(found.appointments).toHaveLength(1);
+    expect(found.appointments[0]).toMatchObject({ kind: "COLLECTION", status: "SCHEDULED" });
+
+    const row = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(row).toMatchObject({ fulfillmentMethod: "MEETUP", addressLine1: null, addressLine2: null, city: null, state: null, zip: null });
+    expect(row.pickupSlot).toBe("4:30 PM – 5:00 PM");
+  });
+
   it("auto-approves a set-price Item (requiresQuote: false) at its estimate, with an AUTO_APPROVED_SET_PRICE audit entry (ADR-0017)", async () => {
     const { order } = await repo.create(
       newOrder({
@@ -200,6 +248,7 @@ describe("PrismaOrderRepository (integration)", () => {
       address: { line1: "123 Main St", line2: "Apt 4B", city: "New York", state: "NY", zip: "10001" },
       date: "2026-10-03",
       slot: "4:30 PM – 5:00 PM",
+      accessNotes: null,
     });
   });
 
