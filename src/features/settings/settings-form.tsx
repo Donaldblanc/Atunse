@@ -41,10 +41,11 @@ export function SettingsForm({ business, hours, idempotencyKey }: { business: Bu
     timeZone: business.timeZone,
     currency: business.currency,
     allowLocalDropOff: business.allowLocalDropOff,
+    allowLocalMeetup: business.allowLocalMeetup,
     allowMailIn: business.allowMailIn,
   });
   const [hoursValues, setHoursValues] = useState(hours.map((row) => ({ isOpen: row.isOpen, opensAt: toClock(row.opensAt), closesAt: toClock(row.closesAt) })));
-  type TextField = Exclude<keyof typeof values, "allowLocalDropOff" | "allowMailIn">;
+  type TextField = Exclude<keyof typeof values, "allowLocalDropOff" | "allowLocalMeetup" | "allowMailIn">;
   const bind = (name: TextField) => ({ name, value: values[name], onChange: (event: React.ChangeEvent<HTMLInputElement>) => setValues({ ...values, [name]: event.target.value }) });
   const setHour = (index: number, patch: Partial<(typeof hoursValues)[number]>) => setHoursValues(hoursValues.map((h, i) => (i === index ? { ...h, ...patch } : h)));
 
@@ -96,7 +97,7 @@ export function SettingsForm({ business, hours, idempotencyKey }: { business: Bu
 
       <section id="operating-hours" className="ov-card st-card">
         <h2 className="ov-card-title">Operating Hours</h2>
-        <p className="st-hint">These hours decide which collection times customers can book for Local Drop-Off. A closed day has none. Mail-In isn&apos;t limited by them.</p>
+        <p className="st-hint">These hours decide which collection times customers can book for Pickup & Return. A closed day has none. Mail-In isn&apos;t limited by them.</p>
         <div className="st-hours-grid">
           {hours.map((row, index) => {
             const hv = hoursValues[index];
@@ -125,11 +126,15 @@ export function SettingsForm({ business, hours, idempotencyKey }: { business: Bu
       <section className="ov-card st-card">
         <h2 className="ov-card-title">Booking Settings</h2>
         <p className="st-hint">
-          These choose which Fulfillment Methods customers can book. If both are off, the booking page asks them to contact you instead.
+          These choose which Fulfillment Methods customers can book. If all are off, the booking page asks them to contact you instead.
         </p>
         <label className="st-toggle">
           <input type="checkbox" name="allowLocalDropOff" checked={values.allowLocalDropOff} onChange={(event) => setValues({ ...values, allowLocalDropOff: event.target.checked })} />
-          Allow Local Drop-Off bookings
+          Allow Pickup & Return bookings
+        </label>
+        <label className="st-toggle">
+          <input type="checkbox" name="allowLocalMeetup" checked={values.allowLocalMeetup} onChange={(event) => setValues({ ...values, allowLocalMeetup: event.target.checked })} />
+          Allow Local Meetup bookings
         </label>
         <label className="st-toggle">
           <input type="checkbox" name="allowMailIn" checked={values.allowMailIn} onChange={(event) => setValues({ ...values, allowMailIn: event.target.checked })} />

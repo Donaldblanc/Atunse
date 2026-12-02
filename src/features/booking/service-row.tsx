@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Check, type LucideIcon } from "lucide-react";
 
 // One selectable row in the booking flow: a Service or Bundle on the
@@ -17,7 +18,7 @@ export function ServiceRow({
 }: {
   Icon: LucideIcon;
   name: string;
-  subtitle: string;
+  subtitle: ReactNode;
   price: string;
   priceNote?: string;
   badge?: string;

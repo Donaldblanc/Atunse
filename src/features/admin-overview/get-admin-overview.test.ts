@@ -62,12 +62,12 @@ function deps() {
   return { orders, catalog: { load: async () => DEFAULT_CATALOG }, photoUrl: async (key: string) => `https://photos.test/${key}`, now: () => NOW };
 }
 
-/** A Local Drop-Off booking collected at `slot` on `date`. */
+/** A Pickup & Return booking collected at `slot` on `date`. */
 function collection(date: string, slot: string, contactName: string): NewOrderInput {
   return {
     ...order(3000),
     contactName,
-    fulfillment: { method: "PICKUP", address: { line1: "1 Main St", line2: null, city: "Brooklyn", state: "NY", zip: "11201" }, date, slot },
+    fulfillment: { method: "PICKUP", address: { line1: "1 Main St", line2: null, city: "Brooklyn", state: "NY", zip: "11201" }, date, slot, accessNotes: null },
     collection: collectionTimes(date, slot),
   };
 }

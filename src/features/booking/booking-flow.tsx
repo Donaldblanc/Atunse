@@ -19,13 +19,16 @@ import {
   type Step,
   type TermsSelection,
 } from "./booking-types";
+import { requestedHandoffMethod } from "./handoff-validation";
 import { ServiceStep } from "./service-step";
 import { DetailsStep } from "./details-step";
 import { ScheduleStep } from "./schedule-step";
 import { ContactStep } from "./contact-step";
 import { ReviewStep } from "./review-step";
 import { ConfirmationStep } from "./confirmation-step";
-import { addOnLines, computeMultiServicePricing, pricedLineForService } from "./pricing";
+import { addOnLines, computeMultiServicePricing, handoffLine, pricedLineForService, withHandoffFee } from "./pricing";
+import { HandoffFeeAmount } from "./handoff-fee-amount";
+import { formatDate } from "./pickup-date-picker";
 import { bundlePairServiceIds, formatPrice, serviceName, type Catalog } from "@/features/orders/service-catalog";
 import type { SiteSettings } from "@/features/settings/use-cases/get-site-settings";
 import { CustomerSignIn } from "./customer-sign-in";
@@ -45,7 +48,7 @@ const STEPS: { key: Step; label: string }[] = [
 // "details" pluralizes in the bundle flow, matching DetailsStep's heading.
 const STEP_SUBTEXT: Record<Exclude<Step, "service">, (isBundle: boolean) => string> = {
   details: (isBundle) => `Tell us about your pair${isBundle ? "s" : ""}`,
-  schedule: () => "Local Drop-Off or mail in",
+  schedule: () => "How we get your pair",
   contact: () => "Contact details",
   review: () => "Confirm booking",
 };
@@ -88,12 +91,12 @@ function BookingFlowContent({ cancelEmail }: { cancelEmail: string | null }) {
   const [activePair, setActivePair] = useState(0);
   const [singlePair, setSinglePair] = useState<PairDetails>(EMPTY_PAIR);
   const [pairs, setPairs] = useState<PairDetails[]>([EMPTY_PAIR, EMPTY_PAIR, EMPTY_PAIR]);
-  const [scheduleMethod, setScheduleMethod] = useState<ScheduleMethod>(() => {
-    // Only a Fulfillment Method Settings has on can be chosen.
-    if (!settings.allowLocalDropOff) return "mail-in";
-    return requestedMethod === "mail-in" && settings.allowMailIn ? "mail-in" : "pickup";
+  // Nothing is preselected on Step 3, except a method the homepage's booking panel linked to (?method=) when Settings has it on.
+  const [scheduleMethod, setScheduleMethod] = useState<ScheduleMethod | null>(() => {
+    return requestedHandoffMethod(requestedMethod, settings);
   });
   const [pickupAddress, setPickupAddress] = useState<PickupAddress>(EMPTY_ADDRESS);
+  const [accessNotes, setAccessNotes] = useState("");
   const [pickupSelection, setPickupSelection] = useState<PickupSelection | null>(null);
   const [mailInDate, setMailInDate] = useState<PickupSelection | null>(null);
   const [contact, setContact] = useState<ContactInfo>(EMPTY_CONTACT);
@@ -104,6 +107,8 @@ function BookingFlowContent({ cancelEmail }: { cancelEmail: string | null }) {
   // Photos already in storage for this booking, reused by retries (#78).
   const uploadedPhotoKeys = useRef<UploadedPhotoKeys>(new WeakMap());
   const [confirmation, setConfirmation] = useState<SubmitOrderResponse | null>(null);
+  // The Meetup date and slot just booked, for the confirmation (the response doesn't carry them).
+  const [confirmedWhen, setConfirmedWhen] = useState<string | null>(null);
   // Set when the server says the booking's email already has an Account:
   // the flow shows the customer login screen, then resubmits (ADR-0014).
   const [signInEmail, setSignInEmail] = useState<string | null>(null);
@@ -119,9 +124,13 @@ function BookingFlowContent({ cancelEmail }: { cancelEmail: string | null }) {
   const bundlePairServices = selectedBundle ? bundlePairServiceIds(selectedBundle).map((id) => serviceName(catalog, id)).join(" + ") : "";
   const SelectedIcon = isBundle ? selectedBundle.icon : (selectedServices[0]?.icon ?? bookableServices[0]?.icon ?? SportShoe);
   const selectedAddOns = addOnLines(catalog, (isBundle ? pairs : [singlePair]).map((pair) => pair.addOnIds));
-  const { name: selectedName, price: selectedPrice, priceNote: selectedPriceNote } = isBundle
+  const pricing = isBundle
     ? computeMultiServicePricing([pricedLineForBundle(selectedBundle)], "", rush, selectedAddOns)
     : computeMultiServicePricing(selectedServices.map((s) => pricedLineForService(catalog, s.id)), singlePair.material, rush, selectedAddOns);
+  const { name: selectedName, price: selectedPrice, priceNote: selectedPriceNote } = pricing;
+  // The Handoff Fee for the method and address so far (display only: submitOrder recomputes it), added to the total like Rush.
+  const handoff = handoffLine({ method: scheduleMethod, state: pickupAddress.state, zip: pickupAddress.zip, subtotalCents: pricing.subtotalCents });
+  const totalPrice = withHandoffFee(pricing, handoff?.feeCents ?? 0).price;
   const stepIndex = confirmation ? STEPS.length : STEPS.findIndex((s) => s.key === step);
 
   function goBack() {
@@ -155,6 +164,7 @@ function BookingFlowContent({ cancelEmail }: { cancelEmail: string | null }) {
         pairs: isBundle ? pairs : [singlePair],
         scheduleMethod,
         address: pickupAddress,
+        accessNotes,
         pickupSelection,
         mailInDate,
         contact,
@@ -175,6 +185,7 @@ function BookingFlowContent({ cancelEmail }: { cancelEmail: string | null }) {
     }
     setSignInEmail(null);
     setConflict(null);
+    setConfirmedWhen(scheduleMethod === "MEETUP" && pickupSelection ? `${formatDate(pickupSelection.date)} · ${pickupSelection.time}` : null);
     setConfirmation(result);
     window.scrollTo({ top: 0 });
   }
@@ -256,10 +267,15 @@ function BookingFlowContent({ cancelEmail }: { cancelEmail: string | null }) {
             onSelectMethod={setScheduleMethod}
             pickupAddress={pickupAddress}
             onChangePickupAddress={setPickupAddress}
+            accessNotes={accessNotes}
+            onChangeAccessNotes={setAccessNotes}
+            phone={contact.phone}
+            onChangePhone={(phone) => setContact((prev) => ({ ...prev, phone }))}
             pickupSelection={pickupSelection}
             onConfirmPickup={setPickupSelection}
             mailInDate={mailInDate}
             onChangeMailInDate={setMailInDate}
+            orderSubtotalCents={pricing.subtotalCents}
             onContinue={() => setStep("contact")}
           />
         )}
@@ -294,6 +310,7 @@ function BookingFlowContent({ cancelEmail }: { cancelEmail: string | null }) {
             message={conflict.message}
             existing={conflict.existing}
             onViewExisting={() => {
+              setConfirmedWhen(null);
               setConfirmation(conflict.existing);
               setConflict(null);
               window.scrollTo({ top: 0 });
@@ -319,8 +336,10 @@ function BookingFlowContent({ cancelEmail }: { cancelEmail: string | null }) {
             pairs={isBundle ? pairs : [singlePair]}
             scheduleMethod={scheduleMethod}
             pickupAddress={pickupAddress}
+            accessNotes={accessNotes}
             pickupSelection={pickupSelection}
             mailInDate={mailInDate}
+            handoff={handoff}
             contact={contact}
             onEdit={setStep}
             onEditPair={(index) => {
@@ -332,7 +351,7 @@ function BookingFlowContent({ cancelEmail }: { cancelEmail: string | null }) {
           />
         )}
 
-        {confirmation && <ConfirmationStep result={confirmation} email={contact.email} cancelEmail={cancelEmail} />}
+        {confirmation && <ConfirmationStep result={confirmation} email={contact.email} cancelEmail={cancelEmail} meetupWhen={confirmedWhen} />}
       </div>
 
       <aside className="booking-page-summary">
@@ -362,12 +381,23 @@ function BookingFlowContent({ cancelEmail }: { cancelEmail: string | null }) {
           </div>
         ))}
 
+        {handoff && (
+          <div className="booking-page-summary-line booking-page-summary-addon booking-page-summary-fee">
+            <span className="booking-page-summary-line-body">
+              <span>{handoff.label}</span>
+            </span>
+            <span className="booking-page-summary-line-price">
+              <HandoffFeeAmount line={handoff} />
+            </span>
+          </div>
+        )}
+
         <div className="booking-page-summary-rule" />
 
         <div className="booking-page-summary-total">
           <span>Estimated total</span>
           {/* "+" only when the estimate really is a minimum, as the server says (#81). */}
-          <strong>{selectedPrice}</strong>
+          <strong>{totalPrice}</strong>
         </div>
         <p className="booking-page-summary-caption">Final pricing may vary based on condition.</p>
 
@@ -382,7 +412,7 @@ function BookingFlowContent({ cancelEmail }: { cancelEmail: string | null }) {
         <div className="booking-page-summary-feature">
           <Truck size={18} aria-hidden="true" />
           <span>
-            <strong>Local Drop-Off or mail in</strong>
+            <strong>Meet up, get picked up or mail in</strong>
             Convenient options at scheduling.
           </span>
         </div>

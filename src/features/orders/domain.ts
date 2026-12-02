@@ -50,6 +50,7 @@ export function isStepBack(from: ItemStatus, to: ItemStatus): boolean {
 /** What completionHold and visitStatusMoves read about an Order. */
 export interface CompletionOrder {
   rush: boolean;
+  handoffFee: Money;
   items: { status: ItemStatus; price: Money | null }[];
   payments: PaymentFigures[];
 }
@@ -188,17 +189,19 @@ export function orderDisplayStatus(requiresQuoteFor: RequiresQuote, items: { sta
 }
 
 /**
- * CONTEXT.md: exactly two Fulfillment Methods. PICKUP is the code name for
- * **Local Drop-Off**: DJ collects the pair from the customer's address
- * (NY/NJ/CT) at a booked time and drops it back off when it's done. The
+ * CONTEXT.md: three Fulfillment Methods (ADR-0018); the pair comes back the
+ * way it was handed off. PICKUP is the code name for **Pickup & Return** (formerly Pickup & Return): DJ
+ * collects the pair from the customer's address (NY/NJ/CT) at a booked time
+ * and drops it back off when it's done. MEETUP is **Local Meetup**: the
+ * customer meets DJ at his spot (no address). MAIL_IN is **Mail-In**. The
  * code name predates the customer-facing one and is kept so stored Orders
- * and the API stay unchanged; customers never see the word "pickup".
+ * and the API stay unchanged.
  */
-export const FULFILLMENT_METHODS = ["PICKUP", "MAIL_IN"] as const;
+export const FULFILLMENT_METHODS = ["PICKUP", "MEETUP", "MAIL_IN"] as const;
 export type FulfillmentMethod = (typeof FULFILLMENT_METHODS)[number];
 
 /** What customers see for each Fulfillment Method, everywhere (site and emails). */
-export const FULFILLMENT_LABELS: Record<FulfillmentMethod, string> = { PICKUP: "Local Drop-Off", MAIL_IN: "Mail-In" };
+export const FULFILLMENT_LABELS: Record<FulfillmentMethod, string> = { PICKUP: "Pickup & Return", MEETUP: "Local Meetup", MAIL_IN: "Mail-In" };
 
 export interface Address {
   line1: string;
@@ -212,8 +215,15 @@ import type { CalendarDate } from "./calendar-date";
 export type { CalendarDate } from "./calendar-date";
 
 export type Fulfillment =
-  | { method: "PICKUP"; address: Address; date: CalendarDate; slot: string }
+  | { method: "PICKUP"; address: Address; date: CalendarDate; slot: string; accessNotes: string | null }
+  /** The shop's fixed meetup spot (MEETUP_LOCATION): no customer address. date and slot are the Collection's. */
+  | { method: "MEETUP"; date: CalendarDate; slot: string }
   | { method: "MAIL_IN"; address: Address; preferredDate: CalendarDate | null };
+
+/** The customer's address on a Pickup or Mail-In Order; null for a Meetup, which has none. */
+export function fulfillmentAddress(fulfillment: Fulfillment): Address | null {
+  return fulfillment.method === "MEETUP" ? null : fulfillment.address;
+}
 
 export interface Item {
   id: string;
@@ -274,7 +284,7 @@ export interface Payment {
   createdAt: Date;
 }
 
-/** CONTEXT.md: Appointment. DJ collecting a Local Drop-Off pair, or dropping it back off. */
+/** CONTEXT.md: Appointment. DJ collecting a Pickup & Return pair, or dropping it back off. */
 export interface Appointment {
   id: string;
   kind: "COLLECTION" | "RETURN";
@@ -310,6 +320,16 @@ export interface Order {
   estimate: Money;
   estimateIsMinimum: boolean;
   deposit: Money;
+  /**
+   * ADR-0018: the Handoff Fee (Pickup & return, or Mail-In return shipping),
+   * computed at booking and included in estimate and deposit like Rush.
+   * Zero for a Meetup or a waived fee.
+   */
+  handoffFee: Money;
+  /** The fee zone a Pickup was priced in (PickupZone), null otherwise. */
+  handoffZone: string | null;
+  /** Pickup only: gate code, doorman, where to find DJ. */
+  accessNotes: string | null;
   /** Order detail's totals, set by the owner; zero until then. */
   dropOffFee: Money;
   tax: Money;
@@ -349,7 +369,7 @@ export function livePairs<T extends { status: ItemStatus }>(order: { items: T[] 
 
 /**
  * What an Order is still worth (admin figures): its estimate without its
- * cancelled pairs' share. Order-level charges (Rush) stay while any pair
+ * cancelled pairs' share. Order-level charges (Rush, the Handoff Fee) stay while any pair
  * is live; a fully cancelled Order is worth nothing.
  */
 export function liveEstimate(order: { estimate: Money; items: { status: ItemStatus; estimate: Money }[] }): Money {
@@ -390,14 +410,15 @@ export function pairsPhrase(pairCount: number): string {
 
 /**
  * The Order's price once every pair that's still live is quoted, or null
- * while any isn't. Rush is an Order-level charge on top of the pairs. The
- * quote email and the Balance Payment both use this one formula.
+ * while any isn't. Rush and the Handoff Fee are Order-level charges on top of
+ * the pairs. The quote email and the Balance Payment both use this one formula.
  */
-export function quotedTotal(order: { rush: boolean; items: { status: ItemStatus; price: Money | null }[] }): Money | null {
+export function quotedTotal(order: { rush: boolean; handoffFee: Money; items: { status: ItemStatus; price: Money | null }[] }): Money | null {
   const live = livePairs(order);
   if (live.length === 0 || live.some((item) => item.price === null)) return null;
   const pairs = live.reduce((sum, item) => sum.add(item.price!), Money.zero());
-  return order.rush ? pairs.add(Money.fromCents(RUSH_FEE_CENTS)) : pairs;
+  const withRush = order.rush ? pairs.add(Money.fromCents(RUSH_FEE_CENTS)) : pairs;
+  return withRush.add(order.handoffFee);
 }
 
 /** The Balance Payment's idempotency key: one per Order (`@@unique([orderId, idempotencyKey])`). */

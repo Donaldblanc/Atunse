@@ -35,9 +35,9 @@ export interface MyOrder {
   id: string;
   number: string;
   bookedOn: string;
-  /** "Local Drop-Off" or "Mail-In". */
+  /** "Pickup & Return" or "Mail-In". */
   fulfillment: string;
-  /** The booked collection day and time for a Local Drop-Off; the preferred day (or null) for Mail-In. */
+  /** The booked collection day and time for a Pickup & Return; the preferred day (or null) for Mail-In. */
   when: string | null;
   bundle: string | null;
   pairs: MyOrderPair[];
@@ -88,7 +88,7 @@ export async function listMyOrders(
         bookedOn: bookedFormat.format(order.createdAt),
         fulfillment: FULFILLMENT_LABELS[fulfillment.method],
         when:
-          fulfillment.method === "PICKUP"
+          fulfillment.method !== "MAIL_IN"
             ? `${calendarDay(fulfillment.date)}, ${fulfillment.slot}`
             : fulfillment.preferredDate
               ? calendarDay(fulfillment.preferredDate)

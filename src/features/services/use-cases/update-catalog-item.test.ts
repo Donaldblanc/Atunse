@@ -117,6 +117,17 @@ describe("updateBundle", () => {
     expect(updated.perks).toEqual(["Perk one", "Perk two"]);
   });
 
+  it("saves the display fields trimmed, with blanks cleared to null, and refuses an over-long badge", async () => {
+    const catalog = new InMemoryCatalogRepository();
+    catalog.bundles.set("revival", makeBundle());
+    const input = { bundleId: "revival", name: "The Revival Pack", priceCents: 15000, perks: [], active: true, endsAt: null, internalNotes: null };
+    const saved = await updateBundle({ catalog }, ADMIN, { ...input, tag: " BEST VALUE ", tagline: "Bring back the bright.", valueLine: "Worth $270", expectedUpdatedAt: LOADED });
+    expect([saved.tag, saved.tagline, saved.valueLine]).toEqual(["BEST VALUE", "Bring back the bright.", "Worth $270"]);
+    const cleared = await updateBundle({ catalog }, ADMIN, { ...input, tag: "  ", tagline: "", expectedUpdatedAt: saved.updatedAt });
+    expect([cleared.tag, cleared.tagline, cleared.valueLine]).toEqual([null, null, null]);
+    await expect(updateBundle({ catalog }, ADMIN, { ...input, tag: "X".repeat(21), expectedUpdatedAt: cleared.updatedAt })).rejects.toThrow(CatalogValidationError);
+  });
+
   it("sets and clears the Offer ends instant", async () => {
     const catalog = new InMemoryCatalogRepository();
     catalog.bundles.set("revival", makeBundle());

@@ -47,7 +47,7 @@ const CARDS: Card[] = [
   {
     icon: MapPin,
     title: "Service Area",
-    description: "Local Drop-Off in NY / NJ / CT, plus nationwide mail-in.",
+    description: "Local Meetup and Pickup & Return in NY / NJ / CT, plus nationwide mail-in.",
     action: "View our process",
     href: "/process",
   },
@@ -125,10 +125,17 @@ export function ContactSection({ initialTopic }: { initialTopic: string | null }
                 <h2>{card.title}</h2>
                 <p>{card.description}</p>
                 {"topic" in card ? (
-                  <button type="button" className="contact-card-action" onClick={() => pickTopic(card.topic)}>
+                  <a
+                    className="contact-card-action"
+                    href={`?topic=${card.topic}#contact-form`}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      pickTopic(card.topic);
+                    }}
+                  >
                     {card.action}
                     <ArrowRight size={14} aria-hidden="true" />
-                  </button>
+                  </a>
                 ) : (
                   <Link className="contact-card-action" href={card.href}>
                     {card.action}

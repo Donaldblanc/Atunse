@@ -4,7 +4,7 @@ import { ArrowRight, Calendar, ChevronLeft, ChevronRight, Clock, X } from "lucid
 import { useState, useId } from "react";
 import { calendarDateInLocalTime } from "@/features/orders/calendar-date";
 import { useDialog } from "@/features/landing/use-dialog";
-import { availablePickupSlots, isBookableDay, PICKUP_LEAD_MINUTES, windowLabel, windowSummary } from "@/features/orders/pickup-window";
+import { availablePickupSlots, isBookableDay, windowLabel, windowSummary } from "@/features/orders/pickup-window";
 import type { OperatingHoursRow } from "@/features/settings/repositories/settings-repository";
 import { useSiteData } from "./site-data-context";
 
@@ -63,11 +63,14 @@ export function PickupDatePicker({
   onConfirm,
   mode = "datetime",
   label = "collection",
+  triggerProps,
 }: {
   selection: PickupSelection | null;
   onConfirm: (selection: PickupSelection) => void;
   mode?: PickupPickerMode;
   label?: string;
+  /** For the form around it: the trigger's id (to focus it), aria-invalid and aria-describedby. */
+  triggerProps?: { id?: string; "aria-invalid"?: boolean; "aria-describedby"?: string; "aria-labelledby"?: string };
 }) {
   const { hours } = useSiteData().settings;
   const [open, setOpen] = useState(false);
@@ -111,7 +114,7 @@ export function PickupDatePicker({
 
   return (
     <>
-      <button type="button" className="booking-page-picker-row" onClick={openModal}>
+      <button type="button" className="booking-page-picker-row" onClick={openModal} {...triggerProps}>
         <Calendar size={16} aria-hidden="true" />
         <span>
           {selection ? (mode === "date" ? formatDate(selection.date) : `${formatDate(selection.date)} · ${selection.time}`) : "Select a date"}
@@ -226,8 +229,8 @@ export function PickupDatePicker({
                   </button>
                 </div>
                 <p className="booking-page-time-caption">
-                  Collection times are between {pendingDate ? windowLabel(hours, pendingDate.getDay()) : summary} (New York time). Same-day collections need at
-                  least {PICKUP_LEAD_MINUTES / 60} hours&rsquo; notice.
+                  Collection times are between {pendingDate ? windowLabel(hours, pendingDate.getDay()) : summary} (New York time). The earliest date is
+                  tomorrow.
                 </p>
 
                 <div className="booking-page-time-list">

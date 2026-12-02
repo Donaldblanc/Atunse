@@ -2,7 +2,7 @@ import type { ActingUser } from "@/features/accounts/authz";
 import { requireRole } from "@/features/accounts/authz";
 import { isValidEmail, isValidUsPhone, isValidZip } from "../contact-rules";
 import { PAIR_DETAIL_FIELDS, PAIR_DETAIL_MAX, pairFieldKey, type OrderDetailsInput, type PairDetailField } from "../order-details";
-import type { FulfillmentMethod } from "../domain";
+import { FULFILLMENT_LABELS, type FulfillmentMethod } from "../domain";
 import { PICKUP_STATES, US_STATES } from "../pickup-window";
 import { OrderNotFoundError, type OrderRepository } from "../repositories/order-repository";
 
@@ -25,7 +25,7 @@ export type OrderDetailsErrors = Record<string, string>;
 /**
  * Trims and checks the form, or says what's wrong with each field. The
  * contact rules are the booking's (contact-rules.ts), and so are the state
- * rules for the Order's fulfillment method (submitOrder: Local Drop-Off only
+ * rules for the Order's fulfillment method (submitOrder: Pickup & Return only
  * where DJ collects, Mail-In anywhere in the US), so an admin can't save
  * what the customer couldn't have submitted. Pair details are free text with
  * a max length; blank means "not known" and is stored as null.
@@ -45,14 +45,18 @@ export function cleanOrderDetails(raw: RawOrderDetails, method: FulfillmentMetho
   else if (name.length > 120) errors.contactName = "Keep the name under 120 characters.";
   if (!isValidEmail(email) || email.length > 254) errors.contactEmail = "Enter a valid email address.";
   if (!isValidUsPhone(phone)) errors.contactPhone = "Enter a 10-digit US phone number.";
-  if (!line1) errors.line1 = "Enter the street address.";
-  else if (line1.length > 120) errors.line1 = "Keep this under 120 characters.";
-  if (line2.length > 120) errors.line2 = "Keep this under 120 characters.";
-  if (!city) errors.city = "Enter the city.";
-  else if (city.length > 80) errors.city = "Keep this under 80 characters.";
-  if (method === "PICKUP" && !(PICKUP_STATES as readonly string[]).includes(state)) errors.state = "Local Drop-Off is only in NY, NJ and CT.";
-  else if (!(US_STATES as readonly string[]).includes(state)) errors.state = "Use the 2-letter US state, like NY.";
-  if (!isValidZip(zip)) errors.zip = "Enter a 5-digit zip code.";
+  // A Local Meetup has no address (the shop's fixed spot), so there's nothing to check or save.
+  const hasAddress = method !== "MEETUP";
+  if (hasAddress) {
+    if (!line1) errors.line1 = "Enter the street address.";
+    else if (line1.length > 120) errors.line1 = "Keep this under 120 characters.";
+    if (line2.length > 120) errors.line2 = "Keep this under 120 characters.";
+    if (!city) errors.city = "Enter the city.";
+    else if (city.length > 80) errors.city = "Keep this under 80 characters.";
+    if (method === "PICKUP" && !(PICKUP_STATES as readonly string[]).includes(state)) errors.state = `${FULFILLMENT_LABELS.PICKUP} is only in NY, NJ and CT.`;
+    else if (!(US_STATES as readonly string[]).includes(state)) errors.state = "Use the 2-letter US state, like NY.";
+    if (!isValidZip(zip)) errors.zip = "Enter a 5-digit zip code.";
+  }
 
   const pairs = raw.pairs.map((pair) => {
     const cleaned = { itemId: pair.itemId } as OrderDetailsInput["pairs"][number];
@@ -65,7 +69,7 @@ export function cleanOrderDetails(raw: RawOrderDetails, method: FulfillmentMetho
   });
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
-  return { ok: true, details: { contact: { name, email, phone }, address: { line1, line2: line2 || null, city, state, zip }, pairs } };
+  return { ok: true, details: { contact: { name, email, phone }, address: hasAddress ? { line1, line2: line2 || null, city, state, zip } : null, pairs } };
 }
 
 /**

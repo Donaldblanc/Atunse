@@ -102,6 +102,10 @@ export interface NewOrderInput {
   terms: Omit<TermsAcceptance, "acceptedAt">;
   fulfillment: Fulfillment;
   rush: boolean;
+  /** ADR-0018: the Handoff Fee, already inside `estimate` and `deposit` like Rush; zero (or absent: tests, imports) for a Meetup or a waived fee. */
+  handoffFee?: Money;
+  /** The Pickup fee zone it was priced in; null or absent for Meetup and Mail-In. */
+  handoffZone?: string | null;
   estimate: Money;
   estimateIsMinimum: boolean;
   deposit: Money;
@@ -110,7 +114,7 @@ export interface NewOrderInput {
    * none is due. submitOrder decides; repositories just store it.
    */
   depositPayment: { method: PaymentMethod; amount: Money } | null;
-  /** Local Drop-Off's COLLECTION Appointment, from its booked slot; null for Mail-In. */
+  /** The COLLECTION Appointment of a Pickup & Return or Local Meetup, from its booked slot; null for Mail-In. */
   collection: { startsAt: Date; endsAt: Date } | null;
   submissionKey: string | null;
   submissionFingerprint: string | null;
@@ -264,7 +268,7 @@ export interface StatusChange {
 export interface OrderRepository {
   /**
    * Creates the Order with its Items and their photos, its PENDING Deposit
-   * Payment, its COLLECTION Appointment (Local Drop-Off), and the owner's
+   * Payment, its COLLECTION Appointment (Pickup & Return), and the owner's
    * Account when it's a new customer (named after contactName), all in one
    * transaction. Retry-safe (ADR-0012): if
    * an Order with the same `submissionKey` already exists, returns that
@@ -451,7 +455,7 @@ export interface OrderRepository {
    * would violate the constraint; one already SCHEDULED at exactly this time
    * is a replay (`created: false`); anything else (SCHEDULED elsewhere, or
    * COMPLETED) throws ReturnAlreadyBookedError. Whether the Order may have a
-   * Return at all (Local Drop-Off, a pair ready) is the use-case's rule.
+   * Return at all (Pickup & Return, a pair ready) is the use-case's rule.
    * Throws OrderNotFoundError, having written nothing.
    */
   bookReturnAppointment(params: { orderId: string; startsAt: Date; endsAt: Date }): Promise<{ appointment: Appointment; created: boolean }>;

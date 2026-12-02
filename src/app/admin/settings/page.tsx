@@ -5,7 +5,7 @@
 // page's scroll rather than as a second route (docs/plans/
 // admin-screens-batch-2.md).
 //
-// The Booking Settings toggles (allowLocalDropOff/allowMailIn), the
+// The Booking Settings toggles (allowLocalDropOff/allowLocalMeetup/allowMailIn), the
 // Operating Hours and the business profile are what the customer site and
 // /booking read (ADR-0016); saving revalidates those pages.
 

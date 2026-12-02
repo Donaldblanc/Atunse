@@ -2914,6 +2914,11 @@ a.visit-line:hover,
   margin-bottom: 12px;
 }
 
+.oe-meetup-spot {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
 .oe-grid {
   clear: both;
   display: grid;

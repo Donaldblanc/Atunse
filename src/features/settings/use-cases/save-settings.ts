@@ -27,6 +27,7 @@ export interface RawSettings {
   timeZone: string;
   currency: string;
   allowLocalDropOff: boolean;
+  allowLocalMeetup: boolean;
   allowMailIn: boolean;
   hours: RawHoursRow[];
 }
@@ -113,6 +114,7 @@ export function cleanSettings(
       timeZone,
       currency,
       allowLocalDropOff: raw.allowLocalDropOff,
+      allowLocalMeetup: raw.allowLocalMeetup,
       allowMailIn: raw.allowMailIn,
       hours,
     },

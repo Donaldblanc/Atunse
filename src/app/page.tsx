@@ -14,11 +14,12 @@ import { BrandMarquee } from "@/features/landing/brand-marquee";
 import { SiteNav } from "@/features/landing/site-nav";
 import { SiteFooter } from "@/features/landing/site-footer";
 import { MobileTabBar } from "@/features/landing/mobile-tabbar";
-import { MobileBookBar } from "@/features/landing/mobile-book-bar";
 import { findBundle, isBundleAvailable, startingPrice } from "@/features/orders/service-catalog";
 import { lastShopDayBefore } from "@/features/orders/calendar-date";
+import { handoffOptionsAnswer } from "@/features/orders/handoff-fees";
 import { Money } from "@/shared/money/money";
 import { loadCatalog } from "@/features/services/site-catalog";
+import { loadSiteSettings } from "@/features/settings/site-settings";
 
 // Customer-facing landing page. Light (default) + dark theme via
 // data-theme on #landing-root (src/styles/landing-theme.css), toggled by
@@ -31,7 +32,7 @@ const FAQS = [
   {
     question: "How does the process work?",
     answer:
-      "Book a Local Drop-Off or ship us your sneakers. Cleaning is priced upfront; for restoration or custom work, we send a quote after inspecting your pair, and once approved our team gets to work.",
+      "Meet up locally, get picked up, or mail in your sneakers. Cleaning is priced upfront; for restoration or custom work, we send a quote after inspecting your pair, and once approved our team gets to work.",
   },
   {
     question: "How long does restoration take?",
@@ -39,8 +40,7 @@ const FAQS = [
   },
   {
     question: "How do I get my sneakers to you?",
-    answer:
-      "In the NY/NJ/CT area, book a Local Drop-Off: DJ collects them from your address and drops them back off when they're done. Anywhere else in the US, choose Mail-In: we'll email you where to send them, and ship them back when they're done.",
+    answer: handoffOptionsAnswer(),
   },
   {
     question: "What if I'm not happy with the results?",
@@ -72,13 +72,6 @@ const REVIEWS = [
     initials: "PR",
   },
   {
-    stars: 4,
-    quote: "Great work on a tough yellowing job. Took a little longer than expected but worth the wait.",
-    name: "Aaron K.",
-    loc: "Queens, NY",
-    initials: "AK",
-  },
-  {
     stars: 5,
     quote: "Booking was easy and the updates along the way made me trust the process. Will be back.",
     name: "Devon L.",
@@ -92,6 +85,13 @@ const REVIEWS = [
     loc: "Manhattan, NY",
     initials: "SM",
   },
+  {
+    stars: 4,
+    quote: "Great work on a tough yellowing job. Took a little longer than expected but worth the wait.",
+    name: "Aaron K.",
+    loc: "Queens, NY",
+    initials: "AK",
+  },
 ];
 
 // The page is static, so it's re-rendered hourly: that's how the Fall
@@ -103,7 +103,7 @@ export const revalidate = 3600;
 export const metadata = pageMetadata({
   title: "Atunṣe — Sneaker Cleaning & Restoration in New York",
   description:
-    "RestoredByDJ cleans and restores sneakers by hand in New York. Book online, hand over your pair by Local Drop-Off in NY/NJ/CT or Mail-In, and get it back fresh.",
+    "RestoredByDJ cleans and restores sneakers by hand in New York. Book online, hand over your pair by Local Meetup, Pickup & Return in NY/NJ/CT, or Mail-In, and get it back fresh.",
   path: "/",
 });
 
@@ -117,7 +117,7 @@ function lastDayLabel(endsAt: string): string {
 }
 
 export default async function HomePage() {
-  const catalog = await loadCatalog();
+  const [catalog, settings] = await Promise.all([loadCatalog(), loadSiteSettings()]);
   const fallBoots = findBundle(catalog, "fall-boots");
   const fallPromoOpen = fallBoots !== null && fallBoots.active && isBundleAvailable(fallBoots, new Date());
   return (
@@ -134,7 +134,7 @@ export default async function HomePage() {
             MOVES YOU.
           </h1>
           <p className="landing-lede">
-            NYC-based sneaker cleaning, restoration and protection, with Local Drop-Off across NY / NJ / CT and
+            NYC-based sneaker cleaning, restoration and protection, with Local Meetup and Pickup & Return across NY / NJ / CT and
             mail-in nationwide. Keep your favorite pairs in rotation &mdash; longer.
           </p>
           <div className="landing-cta-row">
@@ -172,7 +172,7 @@ export default async function HomePage() {
           <span>
             <strong>NY / NJ / CT</strong>
             <br />
-            Local Drop-Off
+            Meetup or Pickup &amp; Return
           </span>
         </div>
         <div className="landing-trust-item">
@@ -193,10 +193,10 @@ export default async function HomePage() {
         <section className="landing-promo" aria-labelledby="fall-promo-title">
           <div className="landing-promo-card">
             <div className="landing-promo-copy">
-              <p className="landing-eyebrow">START OF FALL SPECIAL</p>
+              <p className="landing-eyebrow">FALL SPECIAL</p>
               <h2 id="fall-promo-title">Premium Boot Care</h2>
               <p className="landing-promo-price">
-                3 BOOTS
+                3 PAIRS
                 <br />
                 FOR {Money.fromCents(fallBoots.priceCents).format()}
               </p>
@@ -269,10 +269,10 @@ export default async function HomePage() {
             <div className="landing-service-body">
               <h3>{service.title}</h3>
               <p>{service.description}</p>
-              <span className="landing-service-link">
+              <Link className="landing-service-link" href={`/services#${service.anchor}`}>
                 Learn more
                 <ArrowIcon size={11} strokeWidth={28} />
-              </span>
+              </Link>
             </div>
           </div>
         ))}
@@ -287,7 +287,7 @@ export default async function HomePage() {
 
         <FaqAccordion faqs={FAQS} id="faq" />
 
-        <BookingPanel fromPrice={startingPrice(catalog)} />
+        <BookingPanel fromPrice={startingPrice(catalog)} enabled={{ PICKUP: settings.allowLocalDropOff, MEETUP: settings.allowLocalMeetup, MAIL_IN: settings.allowMailIn }} />
       </div>
 
       <div className="landing-cta-banner">
@@ -305,7 +305,6 @@ export default async function HomePage() {
       </main>
 
       <SiteFooter />
-      <MobileBookBar />
       <MobileTabBar />
     </div>
   );

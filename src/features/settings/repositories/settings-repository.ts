@@ -27,6 +27,7 @@ export interface BusinessSettingsData {
   currency: string;
   logoKey: string | null;
   allowLocalDropOff: boolean;
+  allowLocalMeetup: boolean;
   allowMailIn: boolean;
 }
 
@@ -47,6 +48,7 @@ export interface SaveSettingsInput {
   /** `undefined` leaves the stored logo untouched; `null` removes it. */
   logoKey?: string | null;
   allowLocalDropOff: boolean;
+  allowLocalMeetup: boolean;
   allowMailIn: boolean;
   /** All 7 weekdays, replacing whatever was stored for each. */
   hours: OperatingHoursRow[];
@@ -86,6 +88,7 @@ export const DEFAULT_BUSINESS_SETTINGS: BusinessSettingsData = {
   currency: "USD",
   logoKey: null,
   allowLocalDropOff: true,
+  allowLocalMeetup: true,
   allowMailIn: true,
 };
 

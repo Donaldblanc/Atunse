@@ -4,10 +4,10 @@ import type { Order } from "./domain";
 import { InMemoryOrderRepository } from "./repositories/in-memory-order-repository";
 import { cancelledEmail, quotedTotal, quoteSentEmail, readyEmail, statusChangeEmail } from "./status-emails";
 import { submitOrder } from "./use-cases/submit-order";
-import { bookingDeps, validBookingInput, validBundleInput, validPair } from "./use-cases/test-fixtures";
+import { bookingDeps, MEETUP_FULFILLMENT, validBookingInput, validBundleInput, validPair } from "./use-cases/test-fixtures";
 
 async function book(overrides: Parameters<typeof validBookingInput>[0] = {}): Promise<Order> {
-  return submitOrder(bookingDeps({ orders: new InMemoryOrderRepository() }), { accountId: null, role: "GUEST" }, validBookingInput(overrides));
+  return submitOrder(bookingDeps({ orders: new InMemoryOrderRepository() }), { accountId: null, role: "GUEST" }, validBookingInput({ fulfillment: MEETUP_FULFILLMENT, ...overrides }));
 }
 
 const cents = (value: number) => Money.fromCents(value);
@@ -89,6 +89,16 @@ describe("quoteSentEmail", () => {
     expect(quoteSentEmail(order, order.items[0]!).body).toContain("your total is $80");
   });
 
+  it("includes the Handoff Fee in the quoted total, and says so", async () => {
+    // Queens pickup under $100: $10 fee on top of the pairs.
+    const order = await book({ fulfillment: { method: "PICKUP", address: { line1: "9 Court St", line2: null, city: "Queens", state: "NY", zip: "11373" }, date: "2026-10-03", slot: "4:30 PM – 5:00 PM", accessNotes: null } });
+    order.items[0]!.price = cents(3000);
+    expect(order.handoffFee.cents).toBe(1000);
+    expect(quotedTotal(order)?.format()).toBe("$40");
+    const { body } = quoteSentEmail(order, order.items[0]!);
+    expect(body).toContain("Pickup & return: $10 is included in your total of $40");
+  });
+
   it("refuses a pair with no price", async () => {
     // A restoration Service (ADR-0017), so this pair isn't auto-approved with a price already set.
     const order = await book({ items: [validPair({ serviceIds: ["oxidation"] })] });
@@ -97,12 +107,19 @@ describe("quoteSentEmail", () => {
 });
 
 describe("readyEmail", () => {
-  it("tells a Local Drop-Off customer DJ will bring it back", async () => {
-    const order = await book();
+  it("tells a Pickup & Return customer DJ will bring it back", async () => {
+    const order = await book({ fulfillment: { method: "PICKUP", address: { line1: "123 Main St", line2: null, city: "New York", state: "NY", zip: "10001" }, date: "2026-10-03", slot: "4:30 PM – 5:00 PM", accessNotes: null } });
     const { subject, body } = readyEmail(order, order.items[0]!);
     expect(subject).toBe(`Your sneakers are ready (ATU-${order.number})`);
-    expect(body).toContain("Local Drop-Off: DJ will bring them back to 123 Main St, New York, NY 10001");
-    expect(body).not.toMatch(/pickup/i);
+    expect(body).toContain("Pickup & Return: DJ will bring them back to 123 Main St, New York, NY 10001");
+    expect(body.replace(/Pickup & Return/g, "")).not.toMatch(/pickup/i);
+  });
+
+  it("tells a Local Meetup customer where to collect it", async () => {
+    const order = await book();
+    const { body } = readyEmail(order, order.items[0]!);
+    expect(body).toContain("Local Meetup: they're ready for you to collect from DJ at 90-15 Queens Blvd, Elmhurst, NY 11373");
+    expect(body).not.toMatch(/pickup|DJ will bring/i);
   });
 
   it("tells a Mail-In customer it's ready to ship back", async () => {

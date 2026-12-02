@@ -1,6 +1,7 @@
 import type { ActingUser } from "@/features/accounts/authz";
 import { requireRole } from "@/features/accounts/authz";
 import { calendarDateInShopTime, calendarDateToUtcMidnight } from "@/features/orders/calendar-date";
+import { MEETUP_LOCATION } from "@/features/orders/handoff-fees";
 import { liveEstimate, livePairs, orderNumber, planVisitMoves, type Address, type Appointment, type VisitPlan } from "@/features/orders/domain";
 import type { OrderRepository } from "@/features/orders/repositories/order-repository";
 import type { Money } from "@/shared/money/money";
@@ -35,8 +36,10 @@ export interface ScheduledVisitDetail {
     name: string;
     phone: string;
     email: string;
-    /** The Local Drop-Off address, one line: where DJ collects from and returns to. */
+    /** The Pickup & Return address, one line: where DJ collects from and returns to. */
     address: string;
+    /** Pickup & Return access notes (gate code, doorman, where to find DJ); null for a Meetup or none given. */
+    accessNotes: string | null;
   };
   order: {
     id: string;
@@ -63,7 +66,7 @@ export function pairLabel(order: { items: { brand: string | null; model: string 
   return `Pair ${index + 1}${title ? ` (${title})` : ""}`;
 }
 
-export function formatAddress(address: Address): string {
+export function formatAddress(address: Pick<Address, "line1" | "city" | "state" | "zip"> & { line2?: string | null }): string {
   return [address.line1, address.line2, `${address.city}, ${address.state} ${address.zip}`].filter(Boolean).join(", ");
 }
 
@@ -102,7 +105,7 @@ export async function getScheduledVisit(
     notes: appointment.notes?.trim() || null,
     pairLabels: Object.fromEntries(order.items.map((item, index) => [item.id, pairLabel(order, index)])),
     plan: appointment.status === "SCHEDULED" ? planVisitMoves(quoteCheck(catalog), appointment.kind, order) : { moves: [], stays: [] },
-    customer: { name: order.contactName, phone: order.contactPhone, email: order.contactEmail, address: formatAddress(order.fulfillment.address) },
+    customer: { name: order.contactName, phone: order.contactPhone, email: order.contactEmail, address: formatAddress(order.fulfillment.method === "MEETUP" ? MEETUP_LOCATION : order.fulfillment.address), accessNotes: order.fulfillment.method === "PICKUP" ? order.fulfillment.accessNotes : null },
     order: {
       id: order.id,
       reference: orderNumber(order.number),

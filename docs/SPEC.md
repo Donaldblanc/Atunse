@@ -31,7 +31,7 @@ basis for this build.
 - **Policy Acceptance**: single checkbox covering all legal policies (ToS, Refund, Restoration Disclaimer, Payment Policy) at final order review/submit, before the Deposit is charged.
 - **Route access**: strictly role-partitioned server-side — `customer` accounts can only reach customer-facing routes (their own orders/account); every other route, including admin and the future customer-import screen, is `admin`-only.
 - **Photo retention**: sneaker condition photos are retained indefinitely; accessible only to the owner/admin and the Account that owns the Order.
-- **Fulfillment Method**: exactly two, **Local Drop-Off** (DJ collects from the customer's address at a booked time and drops the finished pair back off, NY/NJ/CT only; code name `PICKUP`) and **Mail-In** (nationwide; shipped back). Customers never come in person (resolved 2026-09-26; renamed from "Pickup" and return leg decided 2026-09-28). The original `docs/notes.txt` answers mention drop-off; that is superseded. DJ drops Local Drop-Off pairs back off and Mail-In pairs are shipped back; the status reads "Ready for Drop-Off/Shipping" (code name `READY_FOR_PICKUP_SHIPPING`).
+- **Fulfillment Method**: exactly three (ADR-0018), **Pickup & Return** (DJ collects from the customer's address at a booked time and drops the finished pair back off, NY/NJ/CT only; code name `PICKUP`), **Local Meetup** (DJ's spot, code `MEETUP`) and **Mail-In** (nationwide; shipped back). Customers never come in person (resolved 2026-09-26; renamed from "Pickup" and return leg decided 2026-09-28). The original `docs/notes.txt` answers mention drop-off; that is superseded. DJ drops Pickup & Return pairs back off and Mail-In pairs are shipped back; the status reads "Ready for Drop-Off/Shipping" (code name `READY_FOR_PICKUP_SHIPPING`).
 - **Loyalty rewards**: dropped from MVP entirely (was ambiguous between must-have and deferred in the original notes — resolved to "not in MVP"). Accounts still track order history without any points system at launch.
 
 ## Architecture decisions (full text in docs/adr/)
@@ -53,6 +53,7 @@ basis for this build.
 | 0014 | Every booking belongs to a Customer Account (created at first booking; no guest orders), separate from Admin Accounts even for the same email, with separate logins. Customers sign in with emailed codes, only when a booking's email already has an Account; photos are viewable only by their Account's owner or an admin, through 5-minute presigned links. Customer login is behind `FEATURE_CUSTOMER_SIGN_IN_ENABLED` |
 | 0016 | The data model mirrors the admin screens (Payments, Appointments, Services/Bundles, Inventory, Conversations); Order status stays derived; the service catalog moves into the database in two steps, parity-tested until booking reads it |
 | 0017 | The Quote/approval gate applies only to Items with a Restoration or Custom-Work Service; a Cleaning/Add-on-only Item auto-approves at its published estimate (supersedes 0001) |
+| 0018 | Three Fulfillment Methods (Pickup & Return/`PICKUP`, Local Meetup/`MEETUP`, Mail-In), the pair comes back the way it went; a server-computed Handoff Fee is an Order-level charge like Rush (inside the estimate, Deposit and Balance), with its rules in `handoff-fees.ts` (amends 0010) |
 
 ## Guiding build principle
 **Establish architectural boundaries early; implement the domain
@@ -73,9 +74,9 @@ prove it against.
 - Interim sign-in (ADR-0005 addendum): `/sign-in`, `POST /api/v1/auth/sign-in` and `sign-out`, and a bootstrap admin created by `npm run prisma:seed`.
 
 **Phase 1 — booking submission connected end to end (single pair).**
-- `/booking` → `POST /api/v1/uploads` → presigned photo uploads → `POST /api/v1/orders` → `submitOrder`. A single-pair booking lands in Postgres with its photos, Services, material, Fulfillment Method, address, Local Drop-Off collection slot or preferred mail-in date, Rush and contact name.
+- `/booking` → `POST /api/v1/uploads` → presigned photo uploads → `POST /api/v1/orders` → `submitOrder`. A single-pair booking lands in Postgres with its photos, Services, material, Fulfillment Method, address, Pickup & Return collection slot or preferred mail-in date, Rush and contact name.
 - The estimate and 50% Deposit are computed server-side from the `services`/`bundles` tables (ADR-0016 step 2) by `src/features/orders/service-catalog.ts`. The browser shows the same catalog, passed down from the page; client-sent prices are ignored.
-- Server-side rules: Policy Acceptance, Local Drop-Off only in NY/NJ/CT within the 8:00 AM–10:00 PM collection window, no past dates (New York time), one cleaning tier per pair, 1–10 photos with server-minted keys.
+- Server-side rules: Policy Acceptance, Pickup & Return only in NY/NJ/CT within the 8:00 AM–10:00 PM collection window, no past dates (New York time), one cleaning tier per pair, 1–10 photos with server-minted keys.
 - Submission is idempotent on an `Idempotency-Key` header: a retried Confirm returns the same Order and sends no second email.
 - The confirmation (in-flow, and in the email) shows the order reference, estimate, Deposit and Zelle instructions from `ZELLE_RECIPIENT`/`ZELLE_NAME`.
 - `FileStorage` adapter (ADR-0004 addendum): S3 presigned POST, plus a local-disk driver for development. Production uploads to the Neon bucket `atunse-images` (verified 2026-09-28).
@@ -113,7 +114,7 @@ prove it against.
   - Conversations, Messages and attachments.
   - Reviews, Notes, Notifications.
   - Business settings and operating hours: booking's collection slots and offered Fulfillment Methods come from them.
-  - Order numbers (ATU-1001 on), customer names, item size, colorway and condition. Booking creates each Order's PENDING Deposit Payment and, for Local Drop-Off, its COLLECTION Appointment.
+  - Order numbers (ATU-1001 on), customer names, item size, colorway and condition. Booking creates each Order's PENDING Deposit Payment and, for Pickup & Return, its COLLECTION Appointment.
 - Not built yet:
   - Booking, the Services page and the homepage read the `services`/`bundles` tables and Settings (ADR-0016 step 2, done).
   - No Balance Payment is created or collected yet. The quote email only states the balance.
@@ -126,7 +127,7 @@ prove it against.
 - `/booking` is a five-step flow: Service → Details → Schedule → Your Info → Review, then a confirmation.
   - **Service:** one pair with additive Services (one cleaning tier plus any restoration add-ons), or a three-pair Bundle.
   - **Details:** at least one photo per pair.
-  - **Schedule:** Local Drop-Off (NY/NJ/CT address plus collection date and time) or Mail-In (any US address, optional date).
+  - **Schedule:** Pickup & Return (NY/NJ/CT address plus collection date and time) or Mail-In (any US address, optional date).
   - **Your Info:** name, email, phone, and optional Rush.
   - **Review:** Policy Acceptance checkbox, then Confirm Booking submits.
 - **Bundles** book three Items in one Order. The Bundle flow is the default for a bare `/booking`.
@@ -174,7 +175,7 @@ The admin follows the approved design images (`scratch/01-09`); the data model a
 1. **Overview** (built) — booked orders and revenue for a date range, and the work queues right now. Its dialogs cover Order detail, quoting, Mark Paid, visits and Edit Order until the screens below exist.
 2. **Orders** — every Order, with status tabs derived from its Items and Payments, filters by Service, payment method and date.
 3. **Order detail** — progress, customer, Items and Services (photos, size, colorway, quote), Payments (manual Zelle/Cash confirmation per ADR-0002), totals.
-4. **Calendar** (built) — a month grid of Local Drop-Off collection and return Appointments; a visit opens the Overview's Schedule Item dialog for its details, Reschedule and Mark as Completed.
+4. **Calendar** (built) — a month grid of Pickup & Return collection and return Appointments; a visit opens the Overview's Schedule Item dialog for its details, Reschedule and Mark as Completed.
 5. **Customers** — list and detail: contact info, bookings, last booking.
 6. **Services & Pricing** — Services and Bundles: prices, descriptions, active or not.
 7. **Inventory** (built) — supplies with stock and low-stock alerts, and their Suppliers.
@@ -192,7 +193,7 @@ The admin follows the approved design images (`scratch/01-09`); the data model a
 - [x] Bundles: three Items in one Order, priced from `BUNDLE_CATALOG`
 - [x] Photo storage in production: Neon bucket `atunse-images`, uploads verified 2026-09-28
 - [ ] Real Terms of Service, Refund Policy, Restoration Disclaimer, Payment Policy and Privacy pages (the Policy Acceptance checkbox links to `/coming-soon`)
-- [x] Return leg (2026-09-28): DJ drops Local Drop-Off pairs back off; Mail-In pairs are shipped back. The status reads "Ready for Drop-Off/Shipping"; its code name `READY_FOR_PICKUP_SHIPPING` is unchanged
+- [x] Return leg (2026-09-28): DJ drops Pickup & Return pairs back off; Mail-In pairs are shipped back. The status reads "Ready for Drop-Off/Shipping"; its code name `READY_FOR_PICKUP_SHIPPING` is unchanged
 
 ## Open questions — still not resolved
 - **Launch date** — explicitly left undecided by the owner (neither "before summer over" nor Sept 26 is realistic against current scope + architecture; revisit once more of the build is scoped)

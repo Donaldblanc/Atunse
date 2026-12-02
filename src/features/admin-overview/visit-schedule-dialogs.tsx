@@ -118,7 +118,7 @@ export async function ReturnBookingDialog({ orderId, selection, actingUser, now 
   }
   return (
     <AdminDialog title={title} closeHref={closeHref} size="sm">
-      <p className="vsf-current">{booking.customer.name} · Local Drop-Off</p>
+      <p className="vsf-current">{booking.customer.name} · Pickup & Return</p>
       <VisitScheduleForm
         mode="return"
         hidden={{ orderId, ...rangeFields(selection) }}

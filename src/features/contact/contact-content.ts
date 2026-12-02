@@ -1,10 +1,11 @@
 import type { GalleryImage } from "@/features/landing/gallery";
 import type { Faq } from "@/features/landing/faq-accordion";
+import { handoffOptionsAnswer } from "@/features/orders/handoff-fees";
 
 // /contact's photos (cropped from the approved design, see
 // public/images/landing/README.txt) and its "Common questions". The
-// answers follow CONTEXT.md: Local Drop-Off (DJ collects and drops back
-// off) is NY/NJ/CT only, Mail-In customers ship the pair themselves
+// answers follow CONTEXT.md: Pickup & Return (DJ collects and drops back
+// off) is NY/NJ/CT only, Local Meetup is a fixed spot, Mail-In customers ship the pair themselves
 // (ADR-0010) and get it shipped back, customers never come in, and every
 // pair is priced by the owner before any work (the Approval Gate).
 
@@ -22,12 +23,11 @@ export const CONTACT_FAQS: Faq[] = [
   {
     question: "How long does a restoration take?",
     answer:
-      "Cleanings usually take about 72 hours, and restorations 5–10 business days, depending on the work and how busy we are. Timelines are estimates. Need it sooner? Add Rush when you book.",
+      "Cleanings usually take about 72 hours, and restorations 5–10 business days, depending on the work and how busy we are. Timelines are estimates. Need it sooner? Add Rush (+$20) on the Your Info step when you book.",
   },
   {
-    question: "Do you offer Local Drop-Off?",
-    answer:
-      "Yes, anywhere in the NY / NJ / CT tri-state area. DJ collects your pair from your address at a date and time you book, and drops it back off when it's done.",
+    question: "How do I get my sneakers to you?",
+    answer: handoffOptionsAnswer(),
   },
   {
     question: "Can I ship my sneakers?",

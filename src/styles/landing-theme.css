@@ -397,24 +397,11 @@
   white-space: nowrap;
   flex: none;
   opacity: 0.85;
-}
-
-.landing-trust-wordmark img {
-  height: 22px;
-  width: auto;
-  display: block;
-}
-
-.landing-trust-wordmark .logo-white {
-  display: none;
-}
-
-.landing[data-theme="dark"] .landing-trust-wordmark .logo-black {
-  display: none;
-}
-
-.landing[data-theme="dark"] .landing-trust-wordmark .logo-white {
-  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
 }
 
 /* ---------- services ---------- */
@@ -1805,6 +1792,21 @@
   justify-content: center;
 }
 
+.services-page-bundle-tagline {
+  margin: 14px 0 16px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.services-page-bundle-note {
+  max-width: 1180px;
+  margin: -36px auto 60px;
+  padding: 0 32px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
 .services-page-restoration-head {
   padding: 8px 32px 20px;
   max-width: 1180px;
@@ -2323,6 +2325,46 @@
   line-height: 1.45;
 }
 
+/* Bundle cards on the Service step: tagline, perks as bullets, value line. */
+.booking-page-service-body .booking-page-bundle-tagline {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.booking-page-service-body .booking-page-bundle-perks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+.booking-page-service-body .booking-page-bundle-perk {
+  display: block;
+  padding-left: 14px;
+  position: relative;
+}
+
+.booking-page-service-body .booking-page-bundle-perk::before {
+  content: "•";
+  position: absolute;
+  left: 2px;
+}
+
+.booking-page-service-body .booking-page-bundle-value {
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--blue-text);
+}
+
+.booking-page-bundle-note {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  line-height: 1.5;
+  margin: 12px 0 20px;
+}
+
 .booking-page-service-price {
   text-align: right;
   flex: none;
@@ -2588,6 +2630,58 @@
 .booking-page-shipping-card span span {
   font-size: 12px;
   line-height: 1.4;
+}
+
+/* Step 3: three radio cards. The real radio is visually hidden, so the card
+   draws the focus ring when it has keyboard focus. */
+.booking-page-handoff-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.booking-page-handoff-card {
+  position: relative;
+  cursor: pointer;
+}
+
+.booking-page-handoff-card:has(input:focus-visible) {
+  outline: 2px solid var(--blue-text);
+  outline-offset: 2px;
+}
+
+.booking-page-handoff-card .booking-page-handoff-price {
+  display: block;
+  margin-top: 6px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.booking-page-handoff-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.booking-page-field-error {
+  font-size: 12px;
+  font-weight: 600;
+  color: #b91c1c;
+}
+
+.landing[data-theme="dark"] .booking-page-field-error {
+  color: #f87171;
+}
+
+.booking-page-field [aria-invalid="true"] {
+  border-color: #b91c1c;
+}
+
+/* Order summary: a waived Handoff Fee shows the base fee struck through beside FREE. */
+.booking-page-summary-fee s {
+  color: var(--ink-soft);
+  margin-right: 4px;
 }
 
 /* Always rendered so screen readers announce the warning when it appears. */
@@ -3782,14 +3876,6 @@
   display: none;
 }
 
-.landing-mobile-book-bar {
-  display: none;
-}
-
-.landing-mobile-book-bar-spacer {
-  display: none;
-}
-
 /* Tablets: the booking page stacks into one column. These rules must come
    after the booking base rules above; in the earlier 900px block they were
    overridden, so tablets got two cramped columns and the step indicator ran
@@ -3801,6 +3887,7 @@
   .booking-page-form-grid,
   .booking-page-form-grid-thirds,
   .booking-page-shipping-grid,
+  .booking-page-handoff-grid,
   .booking-page-qr-grid,
   .booking-page-zelle-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -3981,33 +4068,9 @@
     display: block;
     height: 68px;
   }
-
-  /* Persistent "Book Now" bar, stacked directly above the tab bar. */
-  .landing-mobile-book-bar {
-    display: flex;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 68px;
-    z-index: 79;
-    padding: 10px 16px;
-    background: var(--bg);
-    border-top: 1px solid var(--line);
-  }
-  .landing-mobile-book-bar .landing-btn-primary {
-    width: 100%;
-    justify-content: center;
-  }
-  .landing-mobile-book-bar-spacer {
-    display: block;
-    height: 62px;
-  }
-  /* [hidden] alone loses to the display:flex/block rules above on
-     specificity, so it wouldn't actually hide the bar while the page's
-     own hero CTA is in view — this makes the JS-driven hide effective. */
-  .landing-mobile-book-bar[hidden],
-  .landing-mobile-book-bar-spacer[hidden] {
-    display: none;
+  /* Lift the cookie-settings icon above the tab bar so it never covers a tab. */
+  #stcm-icon {
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px) + 12px) !important;
   }
 
   .landing-about-hero {
@@ -4089,6 +4152,7 @@
   }
   .booking-page-form-grid-thirds,
   .booking-page-shipping-grid,
+  .booking-page-handoff-grid,
   .booking-page-qr-grid,
   .booking-page-zelle-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -4990,6 +5054,15 @@
   color: var(--ink-soft);
 }
 
+@media (max-width: 600px) {
+  .landing-promo-tiers strong {
+    display: block;
+  }
+  .landing-promo-tiers span[aria-hidden="true"] {
+    display: none;
+  }
+}
+
 .landing-promo-tiers small {
   display: block;
   margin-top: 6px;
@@ -5079,5 +5152,89 @@
     border-left: 0;
     border-top: 1px solid var(--line);
     padding-top: 14px;
+  }
+}
+
+/* Services page: the Pickup & Shipping fee table. Stacks into cards under 600px. */
+.services-page-handoff {
+  max-width: 1180px;
+  margin: 0 auto 60px;
+  padding: 0 32px;
+}
+
+.services-page-handoff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.services-page-handoff-table th,
+.services-page-handoff-table td {
+  padding: 14px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line, rgba(128, 128, 128, 0.3));
+}
+
+.services-page-handoff-table thead th {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.services-page-handoff-table tbody th {
+  font-weight: 600;
+}
+
+.services-page-handoff-note {
+  margin-top: 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 600px) {
+  .services-page-handoff {
+    padding: 0 20px;
+  }
+
+  .services-page-handoff-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .services-page-handoff-table,
+  .services-page-handoff-table tbody,
+  .services-page-handoff-table tr,
+  .services-page-handoff-table th,
+  .services-page-handoff-table td {
+    display: block;
+  }
+
+  .services-page-handoff-table tr {
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    border: 1px solid var(--line, rgba(128, 128, 128, 0.3));
+    border-radius: 10px;
+  }
+
+  .services-page-handoff-table th,
+  .services-page-handoff-table td {
+    padding: 4px 0;
+    border-bottom: 0;
+  }
+
+  .services-page-handoff-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .services-page-handoff-table td::before {
+    content: attr(data-label);
+    color: var(--ink-soft);
   }
 }
