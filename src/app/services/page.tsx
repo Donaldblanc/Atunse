@@ -5,10 +5,9 @@ import "@/styles/landing-theme.css";
 import { SiteNav } from "@/features/landing/site-nav";
 import { SiteFooter } from "@/features/landing/site-footer";
 import { MobileTabBar } from "@/features/landing/mobile-tabbar";
-import { MobileBookBar } from "@/features/landing/mobile-book-bar";
 import { BookRestorationCta } from "@/features/landing/book-restoration-cta";
 import { ArrowIcon } from "@/features/landing/arrow-icon";
-import { findService, formatPrice, formatServicePrice, suedeFeeNote, type Catalog, type CatalogService } from "@/features/orders/service-catalog";
+import { findService, formatFromPrice, formatPrice, formatServicePrice, suedeFeeNote, type Catalog, type CatalogService } from "@/features/orders/service-catalog";
 import { loadCatalog } from "@/features/services/site-catalog";
 
 export const metadata = pageMetadata({
@@ -43,6 +42,7 @@ const CLEANING_COPY = {
   },
   premium: {
     checklist: [
+      "Everything in Standard, plus:",
       "Targeted stain treatment",
       "Careful handling of premium materials",
       "Detailed & meticulous finishing",
@@ -83,16 +83,16 @@ function restorationServices(catalog: Catalog) {
             description: oxidation.description,
             price: undefined as string | undefined,
             subitems: [
-              { label: (oxidation.minimumLabel ?? "From").toUpperCase(), price: `From ${formatPrice(oxidation.baseCents, oxidation.isMinimum)}` },
-              ...(oxidation.alsoFrom ?? []).map((part) => ({ label: part.label.toUpperCase(), price: `From ${formatPrice(part.cents, true)}` })),
+              { label: (oxidation.minimumLabel ?? "From").toUpperCase(), price: `From ${formatFromPrice(oxidation.baseCents)}` },
+              ...(oxidation.alsoFrom ?? []).map((part) => ({ label: part.label.toUpperCase(), price: `From ${formatFromPrice(part.cents)}` })),
             ],
           },
         ]
       : []),
     ...(painting
-      ? [{ icon: Palette, title: painting.name.toUpperCase(), description: painting.description, price: formatPrice(painting.baseCents, painting.isMinimum), subitems: undefined }]
+      ? [{ icon: Palette, title: painting.name.toUpperCase(), description: painting.description, price: formatFromPrice(painting.baseCents), subitems: undefined }]
       : []),
-    ...(reglue ? [{ icon: Wrench, title: reglue.name.toUpperCase(), description: reglue.description, price: formatPrice(reglue.baseCents, reglue.isMinimum), subitems: undefined }] : []),
+    ...(reglue ? [{ icon: Wrench, title: reglue.name.toUpperCase(), description: reglue.description, price: formatFromPrice(reglue.baseCents), subitems: undefined }] : []),
   ];
 }
 
@@ -243,7 +243,6 @@ export default async function ServicesPage() {
       </main>
 
       <SiteFooter active="services" />
-      <MobileBookBar />
       <MobileTabBar />
     </div>
   );
