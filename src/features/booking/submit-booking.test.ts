@@ -53,10 +53,10 @@ describe("buildOrderRequestBody", () => {
   it("sends a Bundle as its three pairs, each with its own photo keys and no Services of its own", () => {
     const pair = (brand: string) => ({ brand, material: "", notes: "", photos: [photo], addOnIds: [] });
     const body = buildOrderRequestBody(
-      submission({ bundleId: "revival", serviceIds: [], pairs: [pair("A"), pair("B"), pair("C")] }),
+      submission({ bundleId: "fresh-three", serviceIds: [], pairs: [pair("A"), pair("B"), pair("C")] }),
       [["a"], ["b"], ["c"]],
     );
-    expect(body.bundleId).toBe("revival");
+    expect(body.bundleId).toBe("fresh-three");
     expect(body.items.map((item) => [item.brand, item.serviceIds, item.photoKeys])).toEqual([
       ["A", [], ["a"]],
       ["B", [], ["b"]],
@@ -73,7 +73,7 @@ describe("buildOrderRequestBody", () => {
 
     const pair = (addOnIds: string[]) => ({ brand: "", material: "", notes: "", photos: [photo], addOnIds });
     const bundle = buildOrderRequestBody(
-      submission({ bundleId: "revival", serviceIds: [], pairs: [pair([]), pair(["deodorizing"]), pair(["laces"])] }),
+      submission({ bundleId: "fresh-three", serviceIds: [], pairs: [pair([]), pair(["deodorizing"]), pair(["laces"])] }),
       [["a"], ["b"], ["c"]],
     );
     expect(bundle.items.map((item) => item.serviceIds)).toEqual([[], ["deodorizing"], ["laces"]]);
@@ -219,11 +219,11 @@ describe("retries reuse uploaded photos (#78)", () => {
     });
     const pair = () => ({ brand: "", material: "", notes: "", photos: [new File([new Uint8Array(4)], "p.jpg", { type: "image/jpeg" })], addOnIds: [] });
 
-    await submitBooking(submission({ bundleId: "revival", serviceIds: [], pairs: [pair(), pair(), pair()] }), new WeakMap(), impl);
+    await submitBooking(submission({ bundleId: "fresh-three", serviceIds: [], pairs: [pair(), pair(), pair()] }), new WeakMap(), impl);
 
     expect(calls.filter((c) => c.url === "/api/v1/uploads")).toHaveLength(3);
     const order = JSON.parse(calls.find((c) => c.url === "/api/v1/orders")!.init.body as string);
-    expect(order.bundleId).toBe("revival");
+    expect(order.bundleId).toBe("fresh-three");
     expect(order.items.map((item: { photoKeys: string[] }) => item.photoKeys)).toEqual([
       ["bookings/pair-0/0.jpg"],
       ["bookings/pair-1/0.jpg"],
@@ -327,7 +327,7 @@ describe("Bundle photo uploads (#85)", () => {
     }) as unknown as typeof fetch;
     const pair = (name: string) => ({ brand: name, material: "", notes: "", photos: [new File([new Uint8Array(4)], `${name}.jpg`, { type: "image/jpeg" })], addOnIds: [] });
 
-    await submitBooking(submission({ bundleId: "revival", serviceIds: [], pairs: [pair("A"), pair("B"), pair("C")] }), new WeakMap(), impl);
+    await submitBooking(submission({ bundleId: "fresh-three", serviceIds: [], pairs: [pair("A"), pair("B"), pair("C")] }), new WeakMap(), impl);
 
     expect(peak).toBe(3);
   });

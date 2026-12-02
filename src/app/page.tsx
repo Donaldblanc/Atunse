@@ -269,10 +269,10 @@ export default async function HomePage() {
             <div className="landing-service-body">
               <h3>{service.title}</h3>
               <p>{service.description}</p>
-              <span className="landing-service-link">
+              <Link className="landing-service-link" href={`/services#${service.anchor}`}>
                 Learn more
                 <ArrowIcon size={11} strokeWidth={28} />
-              </span>
+              </Link>
             </div>
           </div>
         ))}

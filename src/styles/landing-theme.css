@@ -1805,6 +1805,21 @@
   justify-content: center;
 }
 
+.services-page-bundle-tagline {
+  margin: 14px 0 16px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.services-page-bundle-note {
+  max-width: 1180px;
+  margin: -36px auto 60px;
+  padding: 0 32px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
 .services-page-restoration-head {
   padding: 8px 32px 20px;
   max-width: 1180px;
@@ -2321,6 +2336,46 @@
   font-size: 12.5px;
   color: var(--ink-soft);
   line-height: 1.45;
+}
+
+/* Bundle cards on the Service step: tagline, perks as bullets, value line. */
+.booking-page-service-body .booking-page-bundle-tagline {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.booking-page-service-body .booking-page-bundle-perks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+.booking-page-service-body .booking-page-bundle-perk {
+  display: block;
+  padding-left: 14px;
+  position: relative;
+}
+
+.booking-page-service-body .booking-page-bundle-perk::before {
+  content: "•";
+  position: absolute;
+  left: 2px;
+}
+
+.booking-page-service-body .booking-page-bundle-value {
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--blue-text);
+}
+
+.booking-page-bundle-note {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  line-height: 1.5;
+  margin: 12px 0 20px;
 }
 
 .booking-page-service-price {

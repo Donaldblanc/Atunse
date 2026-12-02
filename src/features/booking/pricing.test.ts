@@ -13,7 +13,7 @@ const standardClean = pricedLineForService(C, "standard");
 const premiumClean = pricedLineForService(C, "premium");
 const oxidation = pricedLineForService(C, "oxidation");
 const painting = pricedLineForService(C, "painting");
-const revivalPack = pricedLineForBundle(BOOKING_BUNDLES.find((b) => b.id === "revival")!);
+const revivalPack = pricedLineForBundle(BOOKING_BUNDLES.find((b) => b.id === "fresh-three")!);
 
 describe("computeMultiServicePricing", () => {
   it("returns a 'no service selected' placeholder for an empty selection", () => {
@@ -93,8 +93,8 @@ describe("computeMultiServicePricing", () => {
 
   it("prices a bundle the same way a flat-priced service prices, rush included", () => {
     const result = computeMultiServicePricing([revivalPack], "", true);
-    expect(result.name).toBe("The Revival Pack");
-    expect(result.price).toBe(`$${150 + RUSH_FEE}`);
+    expect(result.name).toBe("The Fresh Three");
+    expect(result.price).toBe(`$${135 + RUSH_FEE}`);
     expect(result.priceNote).toBe(`+$${RUSH_FEE} rush`);
   });
 });

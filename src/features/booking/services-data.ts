@@ -77,9 +77,9 @@ export type BookingBundle = CatalogBundle & { icon: LucideIcon };
 // the catalog, which the server prices Bundles from too; only the icon
 // lives here.
 const BUNDLE_ICONS: Record<string, LucideIcon> = {
-  revival: Crown,
-  restoration: Sparkles,
-  collector: Palette,
+  "fresh-three": SportShoe,
+  "revival-pack": Crown,
+  "collectors-triple": Palette,
   "fall-boots": Snowflake,
 };
 

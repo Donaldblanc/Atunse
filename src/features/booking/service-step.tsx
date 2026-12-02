@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { ArrowRight, TriangleAlert } from "lucide-react";
-import { catalogService, formatPrice, formatServicePrice, serviceNotes } from "@/features/orders/service-catalog";
+import { BUNDLE_OXIDATION_NOTE, catalogService, formatPrice, formatServicePrice, isSeasonalBundle, serviceNotes } from "@/features/orders/service-catalog";
 import { useSiteData } from "./site-data-context";
 import { SERVICES } from "@/features/landing/services";
 import { ServiceRow } from "./service-row";
+import type { BookingBundle } from "./services-data";
 
 export function ServiceStep({
   isBundle,
@@ -26,6 +27,33 @@ export function ServiceStep({
   const [attempted, setAttempted] = useState(false);
   const canContinue = isBundle ? bundles.length > 0 : selectedServiceIds.length > 0;
   const showWarning = attempted && !canContinue;
+  const seasonalBundles = bundles.filter(isSeasonalBundle);
+  const regularBundles = bundles.filter((bundle) => !isSeasonalBundle(bundle));
+
+  const bundleRow = (bundle: BookingBundle) => (
+    <ServiceRow
+      key={bundle.id}
+      Icon={bundle.icon}
+      name={bundle.name}
+      badge={bundle.tag}
+      subtitle={
+        <>
+          {bundle.tagline && <span className="booking-page-bundle-tagline">{bundle.tagline}</span>}
+          <span className="booking-page-bundle-perks">
+            {bundle.perks.map((perk) => (
+              <span className="booking-page-bundle-perk" key={perk}>
+                {perk}
+              </span>
+            ))}
+          </span>
+          {bundle.valueLine && <span className="booking-page-bundle-value">{bundle.valueLine}</span>}
+        </>
+      }
+      price={formatPrice(bundle.priceCents, false)}
+      isActive={bundle.id === selectedBundleId}
+      onClick={() => onSelectBundle(bundle.id)}
+    />
+  );
 
   return (
     <>
@@ -34,24 +62,24 @@ export function ServiceStep({
         <p>
           {isBundle
             ? "Every bundle covers 3 pairs. Suede fee waived."
-            : "Pick one cleaning tier, then add any restoration or custom work you need — those stack freely."}{" "}
-          Optional add-ons, like Lace Replacement, come next with your pair{isBundle ? "s'" : "'s"} details.
+            : "Pick one cleaning tier, then add any restoration or custom work you need — those stack freely. Optional add-ons, like Lace Replacement, come next with your pair's details."}
         </p>
       </div>
 
       <div className="booking-page-service-list">
         {isBundle
-          ? bundles.map((bundle) => (
-              <ServiceRow
-                key={bundle.id}
-                Icon={bundle.icon}
-                name={bundle.name}
-                subtitle={bundle.perks.join(" · ")}
-                price={formatPrice(bundle.priceCents, false)}
-                isActive={bundle.id === selectedBundleId}
-                onClick={() => onSelectBundle(bundle.id)}
-              />
-            ))
+          ? [
+              ...(seasonalBundles.length > 0
+                ? [
+                    <p className="booking-page-service-group-label" key="seasonal-label">
+                      Seasonal
+                    </p>,
+                    ...seasonalBundles.map(bundleRow),
+                  ]
+                : []),
+              ...(seasonalBundles.length > 0 && regularBundles.length > 0 ? [<p className="booking-page-service-group-label" key="regular-label">All bundles</p>] : []),
+              ...regularBundles.map(bundleRow),
+            ]
           : SERVICES.flatMap((category) => {
               const services = bookingServices.filter((service) => service.category === category.id);
               if (services.length === 0) return [];
@@ -81,6 +109,12 @@ export function ServiceStep({
               ];
             })}
       </div>
+
+      {isBundle && (
+        <p className="booking-page-bundle-note">
+          {BUNDLE_OXIDATION_NOTE} Add-ons like Lace Replacement can be added in the next step.
+        </p>
+      )}
 
       <button
         type="button"

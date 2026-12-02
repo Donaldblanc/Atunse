@@ -58,6 +58,12 @@ export interface CatalogBundle {
   name: string;
   priceCents: number;
   perks: string[];
+  /** One line under the name. */
+  tagline?: string;
+  /** E.g. "Worth $150–180 · Save up to $45". */
+  valueLine?: string;
+  /** Short badge, e.g. "BEST VALUE", "SEASONAL". */
+  tag?: string;
   /** Off the site and refused for new bookings; past Orders still name it. */
   active: boolean;
   /** The Services every pair gets. */
@@ -183,6 +189,15 @@ export function findBundle(catalog: Catalog, id: string | null): CatalogBundle |
 export function isBundleAvailable(bundle: CatalogBundle, now: Date): boolean {
   return bundle.endsAt === undefined || now.getTime() < Date.parse(bundle.endsAt);
 }
+
+/** A promotion: tagged SEASONAL or with an end date. The site lists these first, under a "Seasonal" heading. */
+export function isSeasonalBundle(bundle: CatalogBundle): boolean {
+  return bundle.tag?.toUpperCase() === "SEASONAL" || bundle.endsAt !== undefined;
+}
+
+/** The note under every bundle list (booking and the Services page). */
+export const BUNDLE_OXIDATION_NOTE =
+  "Oxidation work covers light to moderate yellowing. Heavier yellowing is quoted after inspection, before any work begins.";
 
 /** The Services every pair of this Bundle gets. */
 export function bundlePairServiceIds(bundle: CatalogBundle): string[] {

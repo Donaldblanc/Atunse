@@ -135,7 +135,7 @@ describe("getOrderDetail", () => {
 
   it("shows the quote per pair and a quoted total once any pair is quoted", async () => {
     const deps = setup();
-    const { order } = await deps.orders.create(newOrder({ rush: false, bundleId: "revival", items: [item(), item(), item()] }));
+    const { order } = await deps.orders.create(newOrder({ rush: false, bundleId: "fresh-three", items: [item(), item(), item()] }));
     expect((await getOrderDetail(deps, ADMIN, order.id))!.payment.quoted).toBeNull();
 
     deps.orders.orders.get(order.id)!.items[0]!.price = Money.fromCents(7000);
@@ -166,7 +166,7 @@ describe("getOrderDetail", () => {
     const deps = setup();
     const { order } = await deps.orders.create(
       newOrder({
-        bundleId: "revival",
+        bundleId: "fresh-three",
         fulfillment: {
           method: "MAIL_IN",
           address: {
@@ -189,7 +189,7 @@ describe("getOrderDetail", () => {
       schedule: null,
       address: ["1 Main St", "Austin, TX 73301"],
     });
-    expect(detail.bundleName).toBe("The Revival Pack");
+    expect(detail.bundleName).toBe("The Fresh Three");
     expect(detail.pairs.flatMap((pair) => pair.services.map((service) => service.price))).toEqual([null, "$15", null, "$15", null, "$15"]);
   });
 
@@ -212,7 +212,7 @@ describe("getOrderDetail", () => {
   it("shows one Bundle price and no per-pair prices or Suede fee", async () => {
     const deps = setup();
     const est = { estimate: Money.fromCents(5000), serviceIds: ["premium"] };
-    const { order } = await deps.orders.create(newOrder({ bundleId: "revival", items: [item({ material: "Suede", ...est }), item(est), item(est)] }));
+    const { order } = await deps.orders.create(newOrder({ bundleId: "fresh-three", items: [item({ material: "Suede", ...est }), item(est), item(est)] }));
     const detail = (await getOrderDetail(deps, ADMIN, order.id))!;
     expect(detail.bundlePrice?.format()).toBe("$150");
     expect(detail.pairs.map((pair) => pair.suedeFee)).toEqual([null, null, null]);
@@ -221,7 +221,7 @@ describe("getOrderDetail", () => {
 
   it("prices a Bundle pair's Add-ons but not its Bundle Service", async () => {
     const deps = setup();
-    const { order } = await deps.orders.create(newOrder({ bundleId: "revival", items: [item({ serviceIds: ["premium", "laces"] }), item(), item()] }));
+    const { order } = await deps.orders.create(newOrder({ bundleId: "fresh-three", items: [item({ serviceIds: ["premium", "laces"] }), item(), item()] }));
     const pair = (await getOrderDetail(deps, ADMIN, order.id))!.pairs[0]!;
     expect(pair.services).toEqual([
       { name: "Premium Clean", price: null, isMinimum: false },
@@ -232,11 +232,11 @@ describe("getOrderDetail", () => {
   it("takes the Bundle price from the stored estimates: a cancelled pair lowers it, the catalog price doesn't matter", async () => {
     const deps = setup();
     const est = { estimate: Money.fromCents(5000), serviceIds: ["premium"] };
-    const { order } = await deps.orders.create(newOrder({ bundleId: "revival", items: [item(est), item(est), item(est)] }));
+    const { order } = await deps.orders.create(newOrder({ bundleId: "fresh-three", items: [item(est), item(est), item(est)] }));
     const stored = deps.orders.orders.get(order.id)!;
     stored.items[0]!.status = "CANCELLED";
     expect((await getOrderDetail(deps, ADMIN, order.id))!.bundlePrice?.format()).toBe("$100");
-    const other = await deps.orders.create(newOrder({ bundleId: "revival", items: [item({ estimate: Money.fromCents(4000), serviceIds: ["premium"] }), item({ estimate: Money.fromCents(4000), serviceIds: ["premium"] }), item({ estimate: Money.fromCents(4000), serviceIds: ["premium"] })] }));
+    const other = await deps.orders.create(newOrder({ bundleId: "fresh-three", items: [item({ estimate: Money.fromCents(4000), serviceIds: ["premium"] }), item({ estimate: Money.fromCents(4000), serviceIds: ["premium"] }), item({ estimate: Money.fromCents(4000), serviceIds: ["premium"] })] }));
     expect((await getOrderDetail(deps, ADMIN, other.order.id))!.bundlePrice?.format()).toBe("$120");
   });
 
