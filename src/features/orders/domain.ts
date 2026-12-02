@@ -190,18 +190,18 @@ export function orderDisplayStatus(requiresQuoteFor: RequiresQuote, items: { sta
 
 /**
  * CONTEXT.md: three Fulfillment Methods (ADR-0018); the pair comes back the
- * way it was handed off. PICKUP is the code name for **Local Drop-Off**: DJ
+ * way it was handed off. PICKUP is the code name for **Pickup & Return** (formerly Local Drop-Off): DJ
  * collects the pair from the customer's address (NY/NJ/CT) at a booked time
  * and drops it back off when it's done. MEETUP is **Local Meetup**: the
  * customer meets DJ at his spot (no address). MAIL_IN is **Mail-In**. The
  * code name predates the customer-facing one and is kept so stored Orders
- * and the API stay unchanged; customers never see the word "pickup".
+ * and the API stay unchanged.
  */
 export const FULFILLMENT_METHODS = ["PICKUP", "MEETUP", "MAIL_IN"] as const;
 export type FulfillmentMethod = (typeof FULFILLMENT_METHODS)[number];
 
 /** What customers see for each Fulfillment Method, everywhere (site and emails). */
-export const FULFILLMENT_LABELS: Record<FulfillmentMethod, string> = { PICKUP: "Local Drop-Off", MEETUP: "Local Meetup", MAIL_IN: "Mail-In" };
+export const FULFILLMENT_LABELS: Record<FulfillmentMethod, string> = { PICKUP: "Pickup & Return", MEETUP: "Local Meetup", MAIL_IN: "Mail-In" };
 
 export interface Address {
   line1: string;

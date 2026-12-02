@@ -2645,6 +2645,58 @@
   line-height: 1.4;
 }
 
+/* Step 3: three radio cards. The real radio is visually hidden, so the card
+   draws the focus ring when it has keyboard focus. */
+.booking-page-handoff-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.booking-page-handoff-card {
+  position: relative;
+  cursor: pointer;
+}
+
+.booking-page-handoff-card:has(input:focus-visible) {
+  outline: 2px solid var(--blue-text);
+  outline-offset: 2px;
+}
+
+.booking-page-handoff-card .booking-page-handoff-price {
+  display: block;
+  margin-top: 6px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.booking-page-handoff-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.booking-page-field-error {
+  font-size: 12px;
+  font-weight: 600;
+  color: #b91c1c;
+}
+
+.landing[data-theme="dark"] .booking-page-field-error {
+  color: #f87171;
+}
+
+.booking-page-field [aria-invalid="true"] {
+  border-color: #b91c1c;
+}
+
+/* Order summary: a waived Handoff Fee shows the base fee struck through beside FREE. */
+.booking-page-summary-fee s {
+  color: var(--ink-soft);
+  margin-right: 4px;
+}
+
 /* Always rendered so screen readers announce the warning when it appears. */
 .booking-page-form-warning:empty {
   margin: 0;
@@ -3856,6 +3908,7 @@
   .booking-page-form-grid,
   .booking-page-form-grid-thirds,
   .booking-page-shipping-grid,
+  .booking-page-handoff-grid,
   .booking-page-qr-grid,
   .booking-page-zelle-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -4144,6 +4197,7 @@
   }
   .booking-page-form-grid-thirds,
   .booking-page-shipping-grid,
+  .booking-page-handoff-grid,
   .booking-page-qr-grid,
   .booking-page-zelle-grid {
     grid-template-columns: minmax(0, 1fr);

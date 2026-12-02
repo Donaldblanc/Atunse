@@ -107,7 +107,7 @@ describe("getOrderDetail", () => {
         email: "jordan@example.com",
         phone: "(212) 555-0142",
         born: "Mar 1990",
-        fulfillment: "Local Drop-Off",
+        fulfillment: "Pickup & Return",
         schedule: { date: "2026-10-03", slot: "4:30 PM – 5:00 PM" },
         address: ["12 Elm St", "Apt 4", "Brooklyn, NY 11201"],
       },

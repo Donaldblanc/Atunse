@@ -13,7 +13,8 @@ function submission(overrides: Partial<BookingSubmission> = {}): BookingSubmissi
     bundleId: null,
     serviceIds: ["standard"],
     pairs: [{ brand: "Nike AF1", material: "Suede", notes: "", photos: [photo], addOnIds: [] }],
-    scheduleMethod: "pickup",
+    scheduleMethod: "PICKUP",
+    accessNotes: "",
     address: { ...EMPTY_ADDRESS, address: "123 Main St", city: "New York", state: "NY", zip: "10001" },
     pickupSelection: { date: new Date(2026, 9, 3), time: "4:30 PM – 5:00 PM" },
     mailInDate: null,
@@ -31,6 +32,7 @@ describe("buildOrderRequestBody", () => {
       address: { line1: "123 Main St", line2: null, city: "New York", state: "NY", zip: "10001" },
       date: "2026-10-03",
       slot: "4:30 PM – 5:00 PM",
+      accessNotes: null,
     });
     expect(body.bundleId).toBeNull();
     expect(body.acknowledgedTerms).toEqual(["pricing", "restorationResults", "materialRisks", "structuralLimitations"]);
@@ -80,14 +82,29 @@ describe("buildOrderRequestBody", () => {
   });
 
   it("sends Mail-In with an optional preferred date", () => {
-    expect(buildOrderRequestBody(submission({ scheduleMethod: "mail-in", pickupSelection: null }), []).fulfillment).toMatchObject({
+    expect(buildOrderRequestBody(submission({ scheduleMethod: "MAIL_IN", pickupSelection: null }), []).fulfillment).toMatchObject({
       method: "MAIL_IN",
       preferredDate: null,
     });
   });
 
-  it("refuses a pickup with no date chosen", () => {
-    expect(() => buildOrderRequestBody(submission({ pickupSelection: null }), [])).toThrow(BookingSubmitError);
+  it("sends Pickup & Return with trimmed access notes, never a fee", () => {
+    const body = buildOrderRequestBody(submission({ accessNotes: "  Doorman, call on arrival " }), []);
+    expect(body.fulfillment).toMatchObject({ method: "PICKUP", accessNotes: "Doorman, call on arrival" });
+    expect(JSON.stringify(body)).not.toMatch(/fee/i);
+  });
+
+  it("sends a Local Meetup as just its date and slot: no address, no fee", () => {
+    const body = buildOrderRequestBody(submission({ scheduleMethod: "MEETUP" }), []);
+    expect(body.fulfillment).toEqual({ method: "MEETUP", date: "2026-10-03", slot: "4:30 PM – 5:00 PM" });
+    expect(JSON.stringify(body)).not.toMatch(/fee/i);
+  });
+
+  it("refuses a Pickup or Meetup with no date chosen, and a booking with no method", () => {
+    for (const scheduleMethod of ["PICKUP", "MEETUP"] as const) {
+      expect(() => buildOrderRequestBody(submission({ scheduleMethod, pickupSelection: null }), [])).toThrow(BookingSubmitError);
+    }
+    expect(() => buildOrderRequestBody(submission({ scheduleMethod: null }), [])).toThrow("hand off your pair");
   });
 });
 

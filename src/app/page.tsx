@@ -19,6 +19,7 @@ import { findBundle, isBundleAvailable, startingPrice } from "@/features/orders/
 import { lastShopDayBefore } from "@/features/orders/calendar-date";
 import { Money } from "@/shared/money/money";
 import { loadCatalog } from "@/features/services/site-catalog";
+import { loadSiteSettings } from "@/features/settings/site-settings";
 
 // Customer-facing landing page. Light (default) + dark theme via
 // data-theme on #landing-root (src/styles/landing-theme.css), toggled by
@@ -117,7 +118,7 @@ function lastDayLabel(endsAt: string): string {
 }
 
 export default async function HomePage() {
-  const catalog = await loadCatalog();
+  const [catalog, settings] = await Promise.all([loadCatalog(), loadSiteSettings()]);
   const fallBoots = findBundle(catalog, "fall-boots");
   const fallPromoOpen = fallBoots !== null && fallBoots.active && isBundleAvailable(fallBoots, new Date());
   return (
@@ -287,7 +288,7 @@ export default async function HomePage() {
 
         <FaqAccordion faqs={FAQS} id="faq" />
 
-        <BookingPanel fromPrice={startingPrice(catalog)} />
+        <BookingPanel fromPrice={startingPrice(catalog)} enabled={{ PICKUP: settings.allowLocalDropOff, MEETUP: settings.allowLocalMeetup, MAIL_IN: settings.allowMailIn }} />
       </div>
 
       <div className="landing-cta-banner">
