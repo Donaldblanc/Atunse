@@ -134,11 +134,11 @@ describe("catalog display prices", () => {
       C.services.map((s) => [s.id, { price: formatServicePrice(s), notes: serviceNotes(s) }]),
     );
     expect(shown).toEqual({
-      standard: { price: "$30", notes: ["+$10 for Suede"] },
-      premium: { price: "$50", notes: ["+$10 for Suede"] },
-      oxidation: { price: "Midsole from $25+", notes: ["Sole from $40+"] },
-      painting: { price: "Starting at $40+", notes: [] },
-      reglue: { price: "Starting at $50+", notes: [] },
+      standard: { price: "$30", notes: ["Suede pairs add $10"] },
+      premium: { price: "$50", notes: ["Suede pairs add $10"] },
+      oxidation: { price: "Midsole from $25", notes: ["Sole from $40"] },
+      painting: { price: "Starting at $40", notes: [] },
+      reglue: { price: "Starting at $50", notes: [] },
       laces: { price: "$15", notes: [] },
       deodorizing: { price: "$10", notes: [] },
       waterproofing: { price: "$5", notes: [] },

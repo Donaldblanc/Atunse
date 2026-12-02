@@ -1,21 +1,16 @@
-import { BRAND_LOGOS, getBrandLogoUrl } from "./brand-logos";
+import { BRAND_NAMES } from "./brand-logos";
 
-// Scrolling logo row. No client-side JS needed: the loop is a pure CSS
-// animation, and the black/white variant swap is driven by the
-// [data-theme] attribute ThemeToggle already sets on #landing-root.
+// Scrolling brand-name row. No client-side JS needed: the loop is a pure CSS animation.
 export function BrandMarquee() {
-  const doubled = [...BRAND_LOGOS, ...BRAND_LOGOS];
+  const doubled = [...BRAND_NAMES, ...BRAND_NAMES];
 
   return (
     <div className="landing-trust-marquee">
       {/* The second copy only makes the loop seamless: hidden from screen readers so each brand is read once. */}
       <div className="landing-trust-marquee-track">
-        {doubled.map((logo, i) => (
-          <span className="landing-trust-wordmark" key={`${logo.slug}-${i}`} aria-hidden={i >= BRAND_LOGOS.length || undefined}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- theme-swapped via CSS, not next/image */}
-            <img className="logo-black" src={getBrandLogoUrl(logo.slug, "black")} alt={logo.name} />
-            {/* eslint-disable-next-line @next/next/no-img-element -- theme-swapped via CSS, not next/image */}
-            <img className="logo-white" src={getBrandLogoUrl(logo.slug, "white")} alt={logo.name} />
+        {doubled.map((name, i) => (
+          <span className="landing-trust-wordmark" key={`${name}-${i}`} aria-hidden={i >= BRAND_NAMES.length || undefined}>
+            {name}
           </span>
         ))}
       </div>

@@ -284,26 +284,31 @@ export function formatPrice(cents: number, isMinimum: boolean): string {
   return `${Money.fromCents(cents).format()}${isMinimum ? "+" : ""}`;
 }
 
-/** A Service's headline price: "$30", "Starting at $40+", "Midsole from $25+". */
+/** A price after a "From"/"Starting at" word, which already says it's a minimum: "$25", never "$25+". */
+export function formatFromPrice(cents: number): string {
+  return Money.fromCents(cents).format();
+}
+
+/** A Service's headline price: "$30", "Starting at $40", "Midsole from $25". */
 export function formatServicePrice(service: CatalogService): string {
   if (!service.isMinimum) return formatPrice(service.baseCents, false);
   const lead = service.minimumLabel ? `${service.minimumLabel} from` : "Starting at";
-  return `${lead} ${formatPrice(service.baseCents, true)}`;
+  return `${lead} ${formatFromPrice(service.baseCents)}`;
 }
 
-/** A Service's other published "from" prices, e.g. ["Sole from $40+"]. */
+/** A Service's other published "from" prices, e.g. ["Sole from $40"]. */
 export function alsoFromNotes(service: CatalogService): string[] {
-  return (service.alsoFrom ?? []).map((part) => `${part.label} from ${formatPrice(part.cents, true)}`);
+  return (service.alsoFrom ?? []).map((part) => `${part.label} from ${formatFromPrice(part.cents)}`);
 }
 
-/** Secondary price lines for a Service, e.g. ["+$10 for Suede"] or ["Sole from $40+"]. */
+/** Secondary price lines for a Service, e.g. ["Suede pairs add $10"] or ["Sole from $40"]. */
 export function serviceNotes(service: CatalogService): string[] {
   return [...alsoFromNotes(service), ...(service.suedeFeeCents > 0 ? [suedeFeeNote(service.suedeFeeCents, false)] : [])];
 }
 
 export function suedeFeeNote(feeCents: number, applied: boolean): string {
   const fee = Money.fromCents(feeCents).format();
-  return applied ? `Includes +${fee} Suede fee` : `+${fee} for Suede`;
+  return applied ? `Includes +${fee} Suede fee` : `Suede pairs add ${fee}`;
 }
 
 export function rushFeeNote(): string {
