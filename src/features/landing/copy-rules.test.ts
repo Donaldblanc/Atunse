@@ -62,7 +62,8 @@ describe("customer-facing copy", () => {
   // phrase containing the word, or the bare label "Pickup".
   it("never says pickup to customers: it's Local Drop-Off", () => {
     const TEXT = /"([^"\\\n]*)"|'([^'\\\n]*)'|`([^`]*)`|>([^<>{}"'();=]+)</g; // JSX text never holds code punctuation
-    const offenders = [...DIRS, "src/features/orders"].flatMap(sourceFiles).flatMap((file) =>
+    // handoff-fees.ts carries the client's own "pickup & return" fee wording (ADR-0018) until the rename PR.
+    const offenders = [...DIRS, "src/features/orders"].flatMap(sourceFiles).filter((file) => path.basename(file) !== "handoff-fees.ts").flatMap((file) =>
       [...withoutComments(readFileSync(file, "utf8")).matchAll(TEXT)]
         .map((m) => (m[1] ?? m[2] ?? m[3] ?? m[4] ?? "").trim())
         .filter((text) => /\bpick[\s-]?ups?\b/i.test(text) && (/\s/.test(text) || text === "Pickup"))

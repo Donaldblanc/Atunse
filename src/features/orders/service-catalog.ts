@@ -233,9 +233,20 @@ export interface OrderEstimate {
   deposit: Money;
 }
 
-export function estimateOrder(params: { items: ItemEstimate[]; rush: boolean }): OrderEstimate {
-  const itemsTotal = params.items.reduce((sum, item) => sum.add(item.estimate), Money.zero());
-  const estimate = params.rush ? itemsTotal.add(Money.fromCents(RUSH_FEE_CENTS)) : itemsTotal;
+/**
+ * The pairs' total (services + add-ons; a Bundle's price for a Bundle),
+ * before Rush and the Handoff Fee: what the free-handoff threshold
+ * (handoff-fees.ts) is measured against.
+ */
+export function itemsSubtotal(items: ItemEstimate[]): Money {
+  return items.reduce((sum, item) => sum.add(item.estimate), Money.zero());
+}
+
+/** Rush and the Handoff Fee (ADR-0018) are Order-level charges: they sit inside the estimate, and so inside the Deposit. */
+export function estimateOrder(params: { items: ItemEstimate[]; rush: boolean; handoffFeeCents: number }): OrderEstimate {
+  const itemsTotal = itemsSubtotal(params.items);
+  const withRush = params.rush ? itemsTotal.add(Money.fromCents(RUSH_FEE_CENTS)) : itemsTotal;
+  const estimate = withRush.add(Money.fromCents(params.handoffFeeCents));
   return {
     estimate,
     isMinimum: params.items.some((item) => item.isMinimum),

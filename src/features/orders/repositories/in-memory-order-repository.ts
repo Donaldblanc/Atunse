@@ -109,6 +109,9 @@ export class InMemoryOrderRepository implements OrderRepository {
       estimate: input.estimate,
       estimateIsMinimum: input.estimateIsMinimum,
       deposit: input.deposit,
+      handoffFee: input.handoffFee ?? Money.zero(),
+      handoffZone: input.handoffZone ?? null,
+      accessNotes: input.fulfillment.method === "PICKUP" ? input.fulfillment.accessNotes : null,
       dropOffFee: Money.zero(),
       tax: Money.zero(),
       confirmationEmailSentAt: null,
@@ -464,7 +467,7 @@ export class InMemoryOrderRepository implements OrderRepository {
     order.contactName = contact.name;
     order.contactEmail = contact.email;
     order.contactPhone = contact.phone;
-    order.fulfillment = { ...order.fulfillment, address: { ...address } };
+    if (address && order.fulfillment.method !== "MEETUP") order.fulfillment = { ...order.fulfillment, address: { ...address } };
     // A later edit must see a later stamp even inside the same millisecond.
     order.updatedAt = new Date(Math.max(Date.now(), order.updatedAt.getTime() + 1));
     for (const { itemId, ...fields } of pairs) Object.assign(order.items.find((item) => item.id === itemId)!, fields);

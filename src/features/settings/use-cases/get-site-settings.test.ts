@@ -10,7 +10,7 @@ describe("getSiteSettings", () => {
       hours: [{ weekday: 1, isOpen: true, opensAt: 540, closesAt: 1020 }],
     });
     const site = await getSiteSettings({ settings });
-    expect(site).toMatchObject({ businessName: "Atunṣe", email: "hi@example.com", city: "Newark", state: "NJ", allowLocalDropOff: true, allowMailIn: false });
+    expect(site).toMatchObject({ businessName: "Atunṣe", email: "hi@example.com", city: "Newark", state: "NJ", allowLocalDropOff: true, allowLocalMeetup: true, allowMailIn: false });
     expect(site.hours).toHaveLength(7);
     expect(site.hours[1]).toEqual({ weekday: 1, isOpen: true, opensAt: 540, closesAt: 1020 });
     // Never the owner's name, the logo or anything about accounts.
@@ -22,6 +22,7 @@ describe("getSiteSettings", () => {
   it("falls back to Settings' defaults before anything is saved", async () => {
     const site = await getSiteSettings({ settings: new InMemorySettingsRepository() });
     expect(site.allowLocalDropOff).toBe(true);
+    expect(site.allowLocalMeetup).toBe(true);
     expect(site.allowMailIn).toBe(true);
     expect(site.email).toBeNull();
   });

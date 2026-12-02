@@ -49,6 +49,9 @@ export function bookingDeps<O extends Partial<SubmitOrderDeps> = object>(overrid
   return { ...base, ...overrides } as Omit<typeof base, keyof O> & O;
 }
 
+/** A Local Meetup has no Handoff Fee: for tests whose money math isn't about the fee. */
+export const MEETUP_FULFILLMENT = { method: "MEETUP", date: "2026-10-03", slot: "4:30 PM – 5:00 PM" } as const;
+
 export function validBookingInput(overrides: Partial<SubmitOrderInput> = {}): SubmitOrderInput {
   return {
     submissionKey: null,
@@ -61,6 +64,7 @@ export function validBookingInput(overrides: Partial<SubmitOrderInput> = {}): Su
       address: { line1: "123 Main St", line2: null, city: "New York", state: "NY", zip: "10001" },
       date: "2026-10-03",
       slot: "4:30 PM – 5:00 PM",
+      accessNotes: null,
     },
     rush: false,
     bundleId: null,

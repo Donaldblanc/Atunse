@@ -3,14 +3,16 @@ import { requireRole } from "@/features/accounts/authz";
 import { AGE_REQUIREMENT_MESSAGE, isAdultByBirthMonth, isBirthMonthYear } from "../age";
 import { cancelEmailLine } from "../cancel-notice";
 import { isValidEmail, isValidUsPhone, isValidZip } from "../contact-rules";
-import { availablePickupSlots, collectionTimes, daySlots, PICKUP_LEAD_MINUTES, PICKUP_STATES, US_STATES, windowLabel } from "../pickup-window";
-import { dayOfWeek } from "../calendar-date";
+import { collectionTimes, daySlots, PICKUP_STATES, US_STATES, windowLabel } from "../pickup-window";
+import { addDays, dayOfWeek } from "../calendar-date";
+import { handoffFee, handoffFeeLine, MEETUP_LOCATION, pickupZone } from "../handoff-fees";
 import type { SiteSettings } from "@/features/settings/use-cases/get-site-settings";
 import type { NotificationService } from "@/features/notifications/notification-service";
 import { calendarDateInShopTime, isCalendarDate } from "../calendar-date";
-import { orderNumber, pairsPhrase, type Fulfillment, type Order } from "../domain";
+import { fulfillmentAddress, orderNumber, pairsPhrase, type Fulfillment, type Order } from "../domain";
 import type { PaymentInstructions } from "../payment-instructions";
 import { mapWithConcurrency } from "@/shared/concurrency";
+import { Money } from "@/shared/money/money";
 import type { FileStorage } from "@/shared/storage";
 import { redactForLog } from "@/shared/logging/redact";
 import { randomUUID } from "node:crypto";
@@ -40,6 +42,7 @@ import {
   findBundle,
   InvalidServiceSelectionError,
   itemRequiresQuote,
+  itemsSubtotal,
   MATERIALS,
   type ItemEstimate,
   type Material,
@@ -170,9 +173,15 @@ export class SlotOutsideHoursError extends BookingValidationError {
   }
 }
 
-function methodOffMessage(method: string, other: string, otherAllowed: boolean): string {
-  return otherAllowed ? `${method} isn't available right now. Choose ${other} instead.` : "We're not taking online bookings right now.";
+/** What the customer is told when Settings has `method` off: the other methods still on, or that booking is closed. */
+function methodOffMessage(method: string, alternatives: { label: string; allowed: boolean }[]): string {
+  const open = alternatives.filter((alternative) => alternative.allowed).map((alternative) => alternative.label);
+  return open.length > 0 ? `${method} isn't available right now. Choose ${open.join(" or ")} instead.` : "We're not taking online bookings right now.";
 }
+
+const PICKUP_AREA_MESSAGE = "Local Drop-Off is only available in NY, NJ and CT. Choose Local Meetup or Mail-In instead.";
+/** Longest "gate code, doorman, where to find DJ" note on a Local Drop-Off. */
+const ACCESS_NOTES_MAX = 500;
 
 /**
  * A photo the booking names isn't in storage (never finished uploading, or
@@ -232,7 +241,17 @@ export async function submitOrder(deps: SubmitOrderDeps, actingUser: ActingUser,
   const contact = validateContact(input.contact, now);
   const fulfillment = validateFulfillment(input.fulfillment, now, settings);
   const pairs = pricePairs(catalog, input, now);
-  const orderEstimate = estimateOrder({ items: pairs.map((pair) => pair.estimate), rush: input.rush });
+  // ADR-0018: the fee is recomputed here from the address and the pairs' subtotal (services + add-ons,
+  // before the fee and Rush), never taken from the request.
+  const address = fulfillmentAddress(fulfillment);
+  const handoff = handoffFee({
+    method: fulfillment.method,
+    state: address?.state ?? null,
+    zip: address?.zip ?? null,
+    orderSubtotalCents: itemsSubtotal(pairs.map((pair) => pair.estimate)).cents,
+  });
+  if (!handoff) throw new BookingValidationError(PICKUP_AREA_MESSAGE);
+  const orderEstimate = estimateOrder({ items: pairs.map((pair) => pair.estimate), rush: input.rush, handoffFeeCents: handoff.feeCents });
   const photos = await keepVerifiedPhotos(deps, input.items.map((item) => item.photoKeys));
 
   const newOrder = (owner: OrderOwner) =>
@@ -252,12 +271,14 @@ export async function submitOrder(deps: SubmitOrderDeps, actingUser: ActingUser,
       },
       fulfillment,
       rush: input.rush,
+      handoffFee: Money.fromCents(handoff.feeCents),
+      handoffZone: handoff.zone,
       estimate: orderEstimate.estimate,
       estimateIsMinimum: orderEstimate.isMinimum,
       deposit: orderEstimate.deposit,
       // The booking confirmation asks for the Deposit by Zelle, the only way offered at booking today.
       depositPayment: orderEstimate.deposit.cents > 0 ? { method: "ZELLE", amount: orderEstimate.deposit } : null,
-      collection: fulfillment.method === "PICKUP" ? collectionTimes(fulfillment.date, fulfillment.slot) : null,
+      collection: fulfillment.method !== "MAIL_IN" ? collectionTimes(fulfillment.date, fulfillment.slot) : null,
       submissionKey: input.submissionKey,
       submissionFingerprint: fingerprint,
       bundleId: input.bundleId,
@@ -314,7 +335,8 @@ function serviceNames(catalog: Catalog, serviceIds: string[]): string {
 }
 
 function fulfillmentSummary(fulfillment: Fulfillment): string {
-  return fulfillment.method === "PICKUP" ? `Local Drop-Off ${fulfillment.date}` : "Mail-In";
+  if (fulfillment.method === "PICKUP") return `Local Drop-Off ${fulfillment.date}`;
+  return fulfillment.method === "MEETUP" ? `Local Meetup ${fulfillment.date}` : "Mail-In";
 }
 
 // The owner's copy of a new booking, after the write succeeded. Best
@@ -422,8 +444,23 @@ function validateContact(contact: SubmitOrderInput["contact"], now: Date) {
 
 function validateFulfillment(fulfillment: Fulfillment, now: Date, settings: SiteSettings): Fulfillment {
   // "Today" and slot availability are the shop's (New York's), the same
-  // rules the booking picker uses (pickup-window.ts, #75).
+  // rules the booking picker uses (pickup-window.ts).
   const today = calendarDateInShopTime(now);
+
+  if (fulfillment.method === "MEETUP") {
+    if (!settings.allowLocalMeetup) {
+      throw new FulfillmentMethodUnavailableError(
+        methodOffMessage("Local Meetup", [
+          { label: "Local Drop-Off", allowed: settings.allowLocalDropOff },
+          { label: "Mail-In", allowed: settings.allowMailIn },
+        ]),
+      );
+    }
+    // The meetup times are the operating hours until DJ gives real meetup availability (ADR-0018, open question).
+    validateCollection(fulfillment.date, fulfillment.slot, today, settings);
+    return { method: "MEETUP", date: fulfillment.date, slot: fulfillment.slot };
+  }
+
   const address = {
     line1: fulfillment.address.line1.trim(),
     line2: blankToNull(fulfillment.address.line2),
@@ -435,30 +472,34 @@ function validateFulfillment(fulfillment: Fulfillment, now: Date, settings: Site
   if (!isValidZip(address.zip)) throw new BookingValidationError("Enter a valid 5-digit zip code.");
 
   if (fulfillment.method === "PICKUP") {
-    if (!settings.allowLocalDropOff) throw new FulfillmentMethodUnavailableError(methodOffMessage("Local Drop-Off", "Mail-In", settings.allowMailIn));
-    if (!(PICKUP_STATES as readonly string[]).includes(address.state)) {
-      throw new BookingValidationError("Local Drop-Off is only available in NY, NJ and CT. Choose Mail-In instead.");
-    }
-    if (!isCalendarDate(fulfillment.date) || fulfillment.date < today) {
-      throw new BookingValidationError("Choose a collection date from today onward.");
-    }
-    if (!daySlots(fulfillment.date, settings.hours).includes(fulfillment.slot)) {
-      const weekday = dayOfWeek(fulfillment.date);
-      throw new SlotOutsideHoursError(
-        windowLabel(settings.hours, weekday) === "Closed"
-          ? "We're closed for collections on that day. Choose another date."
-          : `Choose a collection time from ${windowLabel(settings.hours, weekday)}.`,
+    if (!settings.allowLocalDropOff) {
+      throw new FulfillmentMethodUnavailableError(
+        methodOffMessage("Local Drop-Off", [
+          { label: "Local Meetup", allowed: settings.allowLocalMeetup },
+          { label: "Mail-In", allowed: settings.allowMailIn },
+        ]),
       );
     }
-    if (!availablePickupSlots(fulfillment.date, now, settings.hours).includes(fulfillment.slot)) {
-      throw new BookingValidationError(
-        `That collection time is no longer available. Same-day collections need at least ${PICKUP_LEAD_MINUTES / 60} hours' notice.`,
-      );
+    // A state in the Tri-State area and a fee zone for its ZIP (a NY ZIP is needed to tell NYC from the rest).
+    if (!(PICKUP_STATES as readonly string[]).includes(address.state) || pickupZone(address.state, address.zip) === null) {
+      throw new BookingValidationError(PICKUP_AREA_MESSAGE);
     }
-    return { method: "PICKUP", address, date: fulfillment.date, slot: fulfillment.slot };
+    validateCollection(fulfillment.date, fulfillment.slot, today, settings);
+    const accessNotes = blankToNull(fulfillment.accessNotes ?? null);
+    if (accessNotes !== null && accessNotes.length > ACCESS_NOTES_MAX) {
+      throw new BookingValidationError(`Keep the access notes under ${ACCESS_NOTES_MAX} characters.`);
+    }
+    return { method: "PICKUP", address, date: fulfillment.date, slot: fulfillment.slot, accessNotes };
   }
 
-  if (!settings.allowMailIn) throw new FulfillmentMethodUnavailableError(methodOffMessage("Mail-In", "Local Drop-Off", settings.allowLocalDropOff));
+  if (!settings.allowMailIn) {
+    throw new FulfillmentMethodUnavailableError(
+      methodOffMessage("Mail-In", [
+        { label: "Local Drop-Off", allowed: settings.allowLocalDropOff },
+        { label: "Local Meetup", allowed: settings.allowLocalMeetup },
+      ]),
+    );
+  }
   if (!(US_STATES as readonly string[]).includes(address.state)) {
     throw new BookingValidationError("Choose a US state for your shipping address.");
   }
@@ -467,6 +508,21 @@ function validateFulfillment(fulfillment: Fulfillment, now: Date, settings: Site
     throw new BookingValidationError("Choose a mail-in date from today onward.");
   }
   return { method: "MAIL_IN", address, preferredDate };
+}
+
+/** A Local Drop-Off or Local Meetup's collection: tomorrow or later (ADR-0018), in a slot of that weekday's operating hours. */
+function validateCollection(date: string, slot: string, today: string, settings: SiteSettings): void {
+  if (!isCalendarDate(date) || date < addDays(today, 1)) {
+    throw new BookingValidationError("Choose a collection date from tomorrow onward.");
+  }
+  if (!daySlots(date, settings.hours).includes(slot)) {
+    const weekday = dayOfWeek(date);
+    throw new SlotOutsideHoursError(
+      windowLabel(settings.hours, weekday) === "Closed"
+        ? "We're closed for collections on that day. Choose another date."
+        : `Choose a collection time from ${windowLabel(settings.hours, weekday)}.`,
+    );
+  }
 }
 
 /**
@@ -575,10 +631,15 @@ function confirmationEmailBody(order: Order, payment: PaymentInstructions, inbox
     ? `Pay the ${order.deposit.format()} deposit by Zelle to ${payment.zelle.recipient} (${payment.zelle.name}) with "${reference}" in the memo.`
     : `We'll email you how to pay the ${order.deposit.format()} deposit.`;
   const pairs = pairsPhrase(order.items.length);
+  const { fulfillment } = order;
   const nextStep =
-    order.fulfillment.method === "PICKUP"
-      ? `Local Drop-Off: DJ will collect ${pairs} on ${order.fulfillment.date}, ${order.fulfillment.slot}, and drop them back off when they're done.`
-      : `Mail-In: we'll email you where to ship ${pairs}, and ship them back when they're done.`;
+    fulfillment.method === "PICKUP"
+      ? `Local Drop-Off: DJ will collect ${pairs} on ${fulfillment.date}, ${fulfillment.slot}, and drop them back off when they're done.`
+      : fulfillment.method === "MEETUP"
+        ? `Local Meetup: meet DJ at ${MEETUP_LOCATION.line1}, ${MEETUP_LOCATION.city}, ${MEETUP_LOCATION.state} ${MEETUP_LOCATION.zip} on ${fulfillment.date}, ${fulfillment.slot}, and you'll get ${pairs} back at the same spot when they're done. Map: ${MEETUP_LOCATION.mapsUrl}`
+        : `Mail-In: we'll email you where to ship ${pairs}, and ship them back when they're done.`;
+  // A zero fee on Pickup or Mail-In means the free-over-$100 waiver applied (ADR-0018).
+  const feeLine = handoffFeeLine(fulfillment.method, { feeCents: order.handoffFee.cents, waived: order.handoffFee.cents === 0 });
   const bundle = findBundle(catalog, order.bundleId);
   return [
     `Thanks, ${order.contactName}. Your booking ${reference} was received.`,
@@ -586,6 +647,7 @@ function confirmationEmailBody(order: Order, payment: PaymentInstructions, inbox
       ? [`Bundle: ${bundle.name} (${bundle.perks.join(", ")}). We'll decide which pairs get its extras once we've inspected them.`]
       : []),
     `Estimated total: ${estimate}. Deposit due: ${order.deposit.format()}.`,
+    ...(feeLine ? [order.handoffFee.cents > 0 ? `${feeLine} (included in the total)` : feeLine] : []),
     howToPay,
     nextStep,
     "We'll inspect your sneakers and confirm final pricing before any work begins.",

@@ -42,22 +42,21 @@ describe("pickup window (from the operating hours)", () => {
   });
 });
 
-describe("bookable pickup slots and days (New York clock, 2h notice)", () => {
+describe("bookable pickup slots and days (New York clock, earliest day is tomorrow)", () => {
   const at = (iso: string) => new Date(iso);
 
-  it("offers today's slots only if they start at least 2 hours from now", () => {
-    // 3:00 PM EDT: every slot before 5:00 PM has started or is under 2 hours away.
-    const now = at("2026-10-01T19:00:00Z");
-    const today = availablePickupSlots("2026-10-01", now, HOURS);
-    expect(today[0]).toBe("5:00 PM – 5:30 PM");
-    expect(today).not.toContain("4:30 PM – 5:00 PM");
+  it("offers nothing today, whatever the hour: the earliest collection is tomorrow", () => {
+    expect(availablePickupSlots("2026-10-01", at("2026-10-01T12:00:00Z"), HOURS)).toEqual([]); // 8:00 AM EDT
+    expect(availablePickupSlots("2026-10-01", at("2026-10-01T19:00:00Z"), HOURS)).toEqual([]);
+    expect(isBookableDay("2026-10-01", "PICKUP", at("2026-10-01T12:00:00Z"), HOURS)).toBe(false);
+    expect(isBookableDay("2026-10-01", "MEETUP", at("2026-10-01T12:00:00Z"), HOURS)).toBe(false);
   });
 
-  it("offers nothing more today once the last slot is within the notice period", () => {
-    const now = at("2026-10-02T01:45:00Z"); // 9:45 PM EDT
-    expect(availablePickupSlots("2026-10-01", now, HOURS)).toEqual([]);
-    expect(isBookableDay("2026-10-01", "PICKUP", now, HOURS)).toBe(false);
+  it("offers every slot tomorrow, for Pickup and Meetup alike", () => {
+    const now = at("2026-10-02T01:45:00Z"); // 9:45 PM EDT on Oct 1
     expect(availablePickupSlots("2026-10-02", now, HOURS)).toEqual(ALL_SLOTS);
+    expect(isBookableDay("2026-10-02", "PICKUP", now, HOURS)).toBe(true);
+    expect(isBookableDay("2026-10-02", "MEETUP", now, HOURS)).toBe(true);
   });
 
   it("uses New York's date across midnight, not the viewer's", () => {

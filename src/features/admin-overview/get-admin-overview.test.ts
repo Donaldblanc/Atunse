@@ -67,7 +67,7 @@ function collection(date: string, slot: string, contactName: string): NewOrderIn
   return {
     ...order(3000),
     contactName,
-    fulfillment: { method: "PICKUP", address: { line1: "1 Main St", line2: null, city: "Brooklyn", state: "NY", zip: "11201" }, date, slot },
+    fulfillment: { method: "PICKUP", address: { line1: "1 Main St", line2: null, city: "Brooklyn", state: "NY", zip: "11201" }, date, slot, accessNotes: null },
     collection: collectionTimes(date, slot),
   };
 }

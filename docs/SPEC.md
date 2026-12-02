@@ -53,6 +53,7 @@ basis for this build.
 | 0014 | Every booking belongs to a Customer Account (created at first booking; no guest orders), separate from Admin Accounts even for the same email, with separate logins. Customers sign in with emailed codes, only when a booking's email already has an Account; photos are viewable only by their Account's owner or an admin, through 5-minute presigned links. Customer login is behind `FEATURE_CUSTOMER_SIGN_IN_ENABLED` |
 | 0016 | The data model mirrors the admin screens (Payments, Appointments, Services/Bundles, Inventory, Conversations); Order status stays derived; the service catalog moves into the database in two steps, parity-tested until booking reads it |
 | 0017 | The Quote/approval gate applies only to Items with a Restoration or Custom-Work Service; a Cleaning/Add-on-only Item auto-approves at its published estimate (supersedes 0001) |
+| 0018 | Three Fulfillment Methods (Local Drop-Off/`PICKUP`, Local Meetup/`MEETUP`, Mail-In), the pair comes back the way it went; a server-computed Handoff Fee is an Order-level charge like Rush (inside the estimate, Deposit and Balance), with its rules in `handoff-fees.ts` (amends 0010) |
 
 ## Guiding build principle
 **Establish architectural boundaries early; implement the domain

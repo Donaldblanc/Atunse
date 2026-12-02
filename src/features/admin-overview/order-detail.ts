@@ -8,6 +8,7 @@ import {
   planBalance,
   canTransition,
   FULFILLMENT_LABELS,
+  fulfillmentAddress,
   ITEM_STATUSES,
   liveEstimate,
   livePairs,
@@ -91,8 +92,9 @@ export interface OrderDetail {
     /** "Mar 1990" (month precision, from the 18+ check); null on Orders from before it. */
     born: string | null;
     fulfillment: string;
-    /** The booked collection (Local Drop-Off) or the preferred ship date (Mail-In); null if none. */
+    /** The booked collection (Local Drop-Off, Local Meetup) or the preferred ship date (Mail-In); null if none. */
     schedule: { date: CalendarDate; slot: string | null } | null;
+    /** Empty for a Local Meetup (no customer address). */
     address: string[];
   };
   bundleName: string | null;
@@ -158,9 +160,9 @@ export async function getOrderDetail(deps: OrderDetailDeps, actingUser: ActingUs
   const deposit = order.payments.find((payment) => payment.kind === "DEPOSIT");
   const balance = order.payments.find((payment) => payment.kind === "BALANCE");
   const { fulfillment } = order;
-  const { address } = fulfillment;
+  const address = fulfillmentAddress(fulfillment); // null for a Local Meetup
   const schedule =
-    fulfillment.method === "PICKUP"
+    fulfillment.method !== "MAIL_IN"
       ? fulfillment.date
         ? { date: fulfillment.date, slot: fulfillment.slot || null }
         : null
@@ -180,7 +182,7 @@ export async function getOrderDetail(deps: OrderDetailDeps, actingUser: ActingUs
       born: formatBirthMonthYear(order.birthMonth, order.birthYear),
       fulfillment: FULFILLMENT_LABELS[fulfillment.method],
       schedule,
-      address: [address.line1, address.line2, `${address.city}, ${address.state} ${address.zip}`].filter((line): line is string => Boolean(line)),
+      address: address ? [address.line1, address.line2, `${address.city}, ${address.state} ${address.zip}`].filter((line): line is string => Boolean(line)) : [],
     },
     bundleName: bundle?.name ?? order.bundleId,
     bundlePrice: bundle
@@ -220,11 +222,11 @@ export async function getOrderDetail(deps: OrderDetailDeps, actingUser: ActingUs
       contactName: order.contactName,
       contactEmail: order.contactEmail,
       contactPhone: order.contactPhone,
-      line1: address.line1,
-      line2: address.line2 ?? "",
-      city: address.city,
-      state: address.state,
-      zip: address.zip,
+      line1: address?.line1 ?? "",
+      line2: address?.line2 ?? "",
+      city: address?.city ?? "",
+      state: address?.state ?? "",
+      zip: address?.zip ?? "",
       pairs: order.items.map((item, index) => ({
         itemId: item.id,
         label: order.items.length > 1 ? `Pair ${index + 1}` : "Pair",

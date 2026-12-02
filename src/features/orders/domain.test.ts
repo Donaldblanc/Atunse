@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Money } from "@/shared/money/money";
 import { DEFAULT_CATALOG as C } from "./default-catalog";
-import { adminStatusMoves, balanceDue, displayStatus, orderDisplayStatus, orderRequiresQuote, statusPipeline, ITEM_STATUSES, canTransition, isStepBack, liveEstimate, orderRollupStatus, planBalance, planVisitMoves, type ItemStatus, type Payment } from "./domain";
+import { adminStatusMoves, balanceDue, displayStatus, quotedTotal, orderDisplayStatus, orderRequiresQuote, statusPipeline, ITEM_STATUSES, canTransition, isStepBack, liveEstimate, orderRollupStatus, planBalance, planVisitMoves, type ItemStatus, type Payment } from "./domain";
 import { quoteCheck, RUSH_FEE_CENTS } from "./service-catalog";
 
 describe("Item status pipeline", () => {
@@ -38,7 +38,7 @@ describe("Item status pipeline", () => {
 const cents = (value: number) => Money.fromCents(value);
 const pay = (kind: Payment["kind"], status: Payment["status"], amount = 1000) => ({ kind, status, amount: cents(amount), method: "CASH" as const });
 const quoted = (status: ItemStatus, price: number | null = 5000) => ({ status, price: price === null ? null : cents(price) });
-const orderOf = (payments: ReturnType<typeof pay>[], items: ReturnType<typeof quoted>[] = [quoted("IN_PROGRESS")]) => ({ rush: false, items, payments });
+const orderOf = (payments: ReturnType<typeof pay>[], items: ReturnType<typeof quoted>[] = [quoted("IN_PROGRESS")]) => ({ rush: false, handoffFee: Money.zero(), items, payments });
 
 const quote = quoteCheck(C);
 
@@ -135,6 +135,11 @@ describe("liveEstimate", () => {
     expect(liveEstimate({ estimate: Money.fromCents(8000), items: [pair("IN_PROGRESS", 3000), pair("CANCELLED", 3000)] }).cents).toBe(5000);
   });
 
+  it("keeps the Handoff Fee while any pair is live", () => {
+    // Two $30 pairs plus a $15 fee; one pair cancelled.
+    expect(liveEstimate({ estimate: Money.fromCents(7500), items: [pair("IN_PROGRESS", 3000), pair("CANCELLED", 3000)] }).cents).toBe(4500);
+  });
+
   it("is nothing for a fully cancelled Order", () => {
     expect(liveEstimate({ estimate: Money.fromCents(5000), items: [pair("CANCELLED", 3000)] }).cents).toBe(0);
   });
@@ -144,7 +149,18 @@ describe("balanceDue and planBalance", () => {
   const cents = (value: number) => Money.fromCents(value);
   const payment = (kind: Payment["kind"], status: Payment["status"], amount: number, id = `pay_${kind}`) => ({ id, kind, status, method: "CASH" as const, amount: cents(amount) });
   const pair = (status: ItemStatus, price: number | null) => ({ status, price: price === null ? null : cents(price) });
-  const order = (items: ReturnType<typeof pair>[], payments: ReturnType<typeof payment>[], rush = false) => ({ rush, items, payments });
+  const order = (items: ReturnType<typeof pair>[], payments: ReturnType<typeof payment>[], rush = false, handoffFee = 0) => ({ rush, handoffFee: cents(handoffFee), items, payments });
+
+  it("adds the Handoff Fee to the quoted total, like Rush, and so to the Balance", () => {
+    const ready = [pair("READY_FOR_PICKUP_SHIPPING", 9000)];
+    expect(quotedTotal(order(ready, [], false, 1500))).toEqual(cents(10500));
+    expect(quotedTotal(order(ready, [], true, 1500))).toEqual(cents(9000 + RUSH_FEE_CENTS + 1500));
+    // Deposit was 50% of the estimate that already held the fee ($105 -> $52.50).
+    expect(balanceDue(order(ready, [payment("DEPOSIT", "RECEIVED", 5250)], false, 1500))).toEqual(cents(5250));
+    expect(planBalance(order(ready, [payment("DEPOSIT", "RECEIVED", 5250)], false, 1500))).toEqual({ type: "create", amount: cents(5250), method: "CASH" });
+    // A waived (zero) fee changes nothing.
+    expect(quotedTotal(order(ready, [], false, 0))).toEqual(cents(9000));
+  });
 
   it("is the quoted total, Rush included, less the Deposit; null while a live pair is unquoted", () => {
     expect(balanceDue(order([pair("READY_FOR_PICKUP_SHIPPING", 9000)], [payment("DEPOSIT", "RECEIVED", 4000)]))).toEqual(cents(5000));
@@ -184,7 +200,7 @@ describe("balanceDue and planBalance", () => {
 describe("planVisitMoves", () => {
   const item = (id: string, status: ItemStatus) => ({ id, status, price: cents(5000) });
   const received = pay("DEPOSIT", "RECEIVED");
-  const visitOrder = (payments: ReturnType<typeof pay>[], items: (ReturnType<typeof item> & { serviceIds?: string[] })[]) => ({ rush: false, payments, items });
+  const visitOrder = (payments: ReturnType<typeof pay>[], items: (ReturnType<typeof item> & { serviceIds?: string[] })[]) => ({ rush: false, handoffFee: Money.zero(), payments, items });
 
   it("a Collection names a cleaning-only pair that hasn't reached Awaiting Sneakers as Request Submitted, not 'Not approved yet'", () => {
     const plan = planVisitMoves(quote, "COLLECTION", visitOrder([received], [{ ...item("a", "QUOTE_SENT"), serviceIds: ["standard"] }, { ...item("b", "QUOTE_SENT"), serviceIds: ["reglue"] }]));
