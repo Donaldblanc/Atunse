@@ -1,4 +1,4 @@
-import { findService, formatPrice, type Catalog } from "@/features/orders/service-catalog";
+import { findService, formatFromPrice, formatPrice, type Catalog } from "@/features/orders/service-catalog";
 
 // Landing-page gallery images. Each entry is a storage KEY, not a URL —
 // resolved to an actual URL by getGalleryImageUrl below, the same
@@ -55,9 +55,8 @@ function serviceLine(catalog: Catalog, serviceId: string, part?: string): string
   // A priced part of the Service (e.g. Oxidation's "Sole"), when the photo
   // shows that part rather than the Service's headline price.
   const partPrice = part ? service.alsoFrom?.find((p) => p.label === part) : undefined;
-  if (partPrice) return `${service.name} · ${part} from ${formatPrice(partPrice.cents, true)}`;
-  const price = formatPrice(service.baseCents, service.isMinimum);
-  return `${service.name} · ${service.isMinimum ? `From ${price}` : price}`;
+  if (partPrice) return `${service.name} · ${part} from ${formatFromPrice(partPrice.cents)}`;
+  return `${service.name} · ${service.isMinimum ? `From ${formatFromPrice(service.baseCents)}` : formatPrice(service.baseCents, false)}`;
 }
 
 export function beforeAfterImages(catalog: Catalog): BeforeAfterImage[] {
