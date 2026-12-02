@@ -107,10 +107,10 @@ describe("cleanOrderDetails", () => {
 });
 
 describe("cleanOrderDetails state rules", () => {
-  it("keeps a Local Drop-Off address to the states DJ collects from", async () => {
+  it("keeps a Pickup & Return address to the states DJ collects from", async () => {
     const { order } = await bookOrder();
     const cleaned = cleanOrderDetails(rawFor(order, { state: "CA" }), "PICKUP");
-    expect(!cleaned.ok && cleaned.errors.state).toBe("Local Drop-Off is only in NY, NJ and CT.");
+    expect(!cleaned.ok && cleaned.errors.state).toBe("Pickup & Return is only in NY, NJ and CT.");
     expect(cleanOrderDetails(rawFor(order, { state: "nj" }), "PICKUP").ok).toBe(true);
   });
 

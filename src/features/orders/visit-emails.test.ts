@@ -13,7 +13,7 @@ const pickup: Pick<Order, "number" | "contactName" | "contactEmail" | "fulfillme
 const meetup: typeof pickup = { ...base, fulfillment: { method: "MEETUP", date: "2026-10-03", slot: "4:30 PM – 5:00 PM" } };
 
 describe("visit emails", () => {
-  it("name the customer's address for a Local Drop-Off", () => {
+  it("name the customer's address for a Pickup & Return", () => {
     expect(rescheduledEmail(pickup, "COLLECTION", was, now).body).toContain("Address: 1 Main St, Brooklyn, NY 11201");
     expect(returnBookedEmail(pickup, now).body).toContain("Address: 1 Main St, Brooklyn, NY 11201");
   });

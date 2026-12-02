@@ -2,7 +2,7 @@ import type { ActingUser } from "@/features/accounts/authz";
 import { requireRole } from "@/features/accounts/authz";
 import { isValidEmail, isValidUsPhone, isValidZip } from "../contact-rules";
 import { PAIR_DETAIL_FIELDS, PAIR_DETAIL_MAX, pairFieldKey, type OrderDetailsInput, type PairDetailField } from "../order-details";
-import type { FulfillmentMethod } from "../domain";
+import { FULFILLMENT_LABELS, type FulfillmentMethod } from "../domain";
 import { PICKUP_STATES, US_STATES } from "../pickup-window";
 import { OrderNotFoundError, type OrderRepository } from "../repositories/order-repository";
 
@@ -25,7 +25,7 @@ export type OrderDetailsErrors = Record<string, string>;
 /**
  * Trims and checks the form, or says what's wrong with each field. The
  * contact rules are the booking's (contact-rules.ts), and so are the state
- * rules for the Order's fulfillment method (submitOrder: Local Drop-Off only
+ * rules for the Order's fulfillment method (submitOrder: Pickup & Return only
  * where DJ collects, Mail-In anywhere in the US), so an admin can't save
  * what the customer couldn't have submitted. Pair details are free text with
  * a max length; blank means "not known" and is stored as null.
@@ -53,7 +53,7 @@ export function cleanOrderDetails(raw: RawOrderDetails, method: FulfillmentMetho
     if (line2.length > 120) errors.line2 = "Keep this under 120 characters.";
     if (!city) errors.city = "Enter the city.";
     else if (city.length > 80) errors.city = "Keep this under 80 characters.";
-    if (method === "PICKUP" && !(PICKUP_STATES as readonly string[]).includes(state)) errors.state = "Local Drop-Off is only in NY, NJ and CT.";
+    if (method === "PICKUP" && !(PICKUP_STATES as readonly string[]).includes(state)) errors.state = `${FULFILLMENT_LABELS.PICKUP} is only in NY, NJ and CT.`;
     else if (!(US_STATES as readonly string[]).includes(state)) errors.state = "Use the 2-letter US state, like NY.";
     if (!isValidZip(zip)) errors.zip = "Enter a 5-digit zip code.";
   }

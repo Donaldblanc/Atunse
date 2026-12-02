@@ -190,7 +190,7 @@ export function orderDisplayStatus(requiresQuoteFor: RequiresQuote, items: { sta
 
 /**
  * CONTEXT.md: three Fulfillment Methods (ADR-0018); the pair comes back the
- * way it was handed off. PICKUP is the code name for **Pickup & Return** (formerly Local Drop-Off): DJ
+ * way it was handed off. PICKUP is the code name for **Pickup & Return** (formerly Pickup & Return): DJ
  * collects the pair from the customer's address (NY/NJ/CT) at a booked time
  * and drops it back off when it's done. MEETUP is **Local Meetup**: the
  * customer meets DJ at his spot (no address). MAIL_IN is **Mail-In**. The
@@ -284,7 +284,7 @@ export interface Payment {
   createdAt: Date;
 }
 
-/** CONTEXT.md: Appointment. DJ collecting a Local Drop-Off pair, or dropping it back off. */
+/** CONTEXT.md: Appointment. DJ collecting a Pickup & Return pair, or dropping it back off. */
 export interface Appointment {
   id: string;
   kind: "COLLECTION" | "RETURN";

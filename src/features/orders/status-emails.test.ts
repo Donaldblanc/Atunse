@@ -107,12 +107,12 @@ describe("quoteSentEmail", () => {
 });
 
 describe("readyEmail", () => {
-  it("tells a Local Drop-Off customer DJ will bring it back", async () => {
+  it("tells a Pickup & Return customer DJ will bring it back", async () => {
     const order = await book({ fulfillment: { method: "PICKUP", address: { line1: "123 Main St", line2: null, city: "New York", state: "NY", zip: "10001" }, date: "2026-10-03", slot: "4:30 PM – 5:00 PM", accessNotes: null } });
     const { subject, body } = readyEmail(order, order.items[0]!);
     expect(subject).toBe(`Your sneakers are ready (ATU-${order.number})`);
-    expect(body).toContain("Local Drop-Off: DJ will bring them back to 123 Main St, New York, NY 10001");
-    expect(body).not.toMatch(/pickup/i);
+    expect(body).toContain("Pickup & Return: DJ will bring them back to 123 Main St, New York, NY 10001");
+    expect(body.replace(/Pickup & Return/g, "")).not.toMatch(/pickup/i);
   });
 
   it("tells a Local Meetup customer where to collect it", async () => {

@@ -35,9 +35,9 @@ export interface MyOrder {
   id: string;
   number: string;
   bookedOn: string;
-  /** "Local Drop-Off" or "Mail-In". */
+  /** "Pickup & Return" or "Mail-In". */
   fulfillment: string;
-  /** The booked collection day and time for a Local Drop-Off; the preferred day (or null) for Mail-In. */
+  /** The booked collection day and time for a Pickup & Return; the preferred day (or null) for Mail-In. */
   when: string | null;
   bundle: string | null;
   pairs: MyOrderPair[];

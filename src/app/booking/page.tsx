@@ -13,7 +13,7 @@ import { loadSiteSettings } from "@/features/settings/site-settings";
 export const metadata = pageMetadata({
   title: "Book a Restoration — Atunṣe",
   description:
-    "Book a sneaker cleaning or restoration in a few steps: choose a service, add your pair's details, and pick Local Drop-Off in NY/NJ/CT or Mail-In.",
+    "Book a sneaker cleaning or restoration in a few steps: choose a service, add your pair's details, and pick Local Meetup, Pickup & Return in NY/NJ/CT, or Mail-In.",
   path: "/booking",
 });
 
@@ -24,7 +24,7 @@ const HOW_IT_WORKS = [
     icon: Calendar,
   },
   {
-    title: "Book a Local Drop-Off or mail it in",
+    title: "Book a Meetup, Pickup & Return or Mail-In",
     description: "DJ collects it from your address in NY/NJ/CT, or you ship it to us with the instructions we email you.",
     icon: Package,
   },
@@ -63,7 +63,7 @@ export default async function BookingPage() {
           </h1>
           <p className="landing-lede">
             A simple booking process to get your sneakers cleaned, restored, and back in rotation.
-            Tell us what you need, book a Local Drop-Off or ship us your pair, and we&rsquo;ll take care of the rest.
+            Tell us what you need, meet up locally, get picked up, or mail in your pair, and we&rsquo;ll take care of the rest.
           </p>
         </div>
         <div className="landing-about-cta-tagline">

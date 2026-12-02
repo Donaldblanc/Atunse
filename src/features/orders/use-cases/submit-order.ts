@@ -9,7 +9,7 @@ import { handoffFee, handoffFeeLine, MEETUP_LOCATION, pickupZone } from "../hand
 import type { SiteSettings } from "@/features/settings/use-cases/get-site-settings";
 import type { NotificationService } from "@/features/notifications/notification-service";
 import { calendarDateInShopTime, isCalendarDate } from "../calendar-date";
-import { fulfillmentAddress, orderNumber, pairsPhrase, type Fulfillment, type Order } from "../domain";
+import { FULFILLMENT_LABELS, fulfillmentAddress, orderNumber, pairsPhrase, type Fulfillment, type Order } from "../domain";
 import type { PaymentInstructions } from "../payment-instructions";
 import { mapWithConcurrency } from "@/shared/concurrency";
 import { Money } from "@/shared/money/money";
@@ -179,8 +179,8 @@ function methodOffMessage(method: string, alternatives: { label: string; allowed
   return open.length > 0 ? `${method} isn't available right now. Choose ${open.join(" or ")} instead.` : "We're not taking online bookings right now.";
 }
 
-const PICKUP_AREA_MESSAGE = "Local Drop-Off is only available in NY, NJ and CT. Choose Local Meetup or Mail-In instead.";
-/** Longest "gate code, doorman, where to find DJ" note on a Local Drop-Off. */
+const PICKUP_AREA_MESSAGE = `${FULFILLMENT_LABELS.PICKUP} is only available in NY, NJ and CT. Choose ${FULFILLMENT_LABELS.MEETUP} or ${FULFILLMENT_LABELS.MAIL_IN} instead.`;
+/** Longest "gate code, doorman, where to find DJ" note on a Pickup & Return. */
 const ACCESS_NOTES_MAX = 500;
 
 /**
@@ -321,7 +321,7 @@ export async function submitOrder(deps: SubmitOrderDeps, actingUser: ActingUser,
   return sendConfirmationOnce(deps, created.order, now, catalog);
 }
 
-/** "Jordan · Standard Clean, Lace Replacement · Local Drop-Off 2026-10-03": never an address, phone or email. */
+/** "Jordan · Standard Clean, Lace Replacement · Pickup & Return 2026-10-03": never an address, phone or email. */
 function alertBody(catalog: Catalog, contactName: string, serviceIds: string[], fulfillment: Fulfillment): string {
   return [firstName(contactName), serviceNames(catalog, serviceIds), fulfillmentSummary(fulfillment)].join(" · ");
 }
@@ -335,7 +335,7 @@ function serviceNames(catalog: Catalog, serviceIds: string[]): string {
 }
 
 function fulfillmentSummary(fulfillment: Fulfillment): string {
-  if (fulfillment.method === "PICKUP") return `Local Drop-Off ${fulfillment.date}`;
+  if (fulfillment.method === "PICKUP") return `${FULFILLMENT_LABELS.PICKUP} ${fulfillment.date}`;
   return fulfillment.method === "MEETUP" ? `Local Meetup ${fulfillment.date}` : "Mail-In";
 }
 
@@ -450,9 +450,9 @@ function validateFulfillment(fulfillment: Fulfillment, now: Date, settings: Site
   if (fulfillment.method === "MEETUP") {
     if (!settings.allowLocalMeetup) {
       throw new FulfillmentMethodUnavailableError(
-        methodOffMessage("Local Meetup", [
-          { label: "Local Drop-Off", allowed: settings.allowLocalDropOff },
-          { label: "Mail-In", allowed: settings.allowMailIn },
+        methodOffMessage(FULFILLMENT_LABELS.MEETUP, [
+          { label: FULFILLMENT_LABELS.PICKUP, allowed: settings.allowLocalDropOff },
+          { label: FULFILLMENT_LABELS.MAIL_IN, allowed: settings.allowMailIn },
         ]),
       );
     }
@@ -474,9 +474,9 @@ function validateFulfillment(fulfillment: Fulfillment, now: Date, settings: Site
   if (fulfillment.method === "PICKUP") {
     if (!settings.allowLocalDropOff) {
       throw new FulfillmentMethodUnavailableError(
-        methodOffMessage("Local Drop-Off", [
-          { label: "Local Meetup", allowed: settings.allowLocalMeetup },
-          { label: "Mail-In", allowed: settings.allowMailIn },
+        methodOffMessage(FULFILLMENT_LABELS.PICKUP, [
+          { label: FULFILLMENT_LABELS.MEETUP, allowed: settings.allowLocalMeetup },
+          { label: FULFILLMENT_LABELS.MAIL_IN, allowed: settings.allowMailIn },
         ]),
       );
     }
@@ -494,9 +494,9 @@ function validateFulfillment(fulfillment: Fulfillment, now: Date, settings: Site
 
   if (!settings.allowMailIn) {
     throw new FulfillmentMethodUnavailableError(
-      methodOffMessage("Mail-In", [
-        { label: "Local Drop-Off", allowed: settings.allowLocalDropOff },
-        { label: "Local Meetup", allowed: settings.allowLocalMeetup },
+      methodOffMessage(FULFILLMENT_LABELS.MAIL_IN, [
+        { label: FULFILLMENT_LABELS.PICKUP, allowed: settings.allowLocalDropOff },
+        { label: FULFILLMENT_LABELS.MEETUP, allowed: settings.allowLocalMeetup },
       ]),
     );
   }
@@ -510,7 +510,7 @@ function validateFulfillment(fulfillment: Fulfillment, now: Date, settings: Site
   return { method: "MAIL_IN", address, preferredDate };
 }
 
-/** A Local Drop-Off or Local Meetup's collection: tomorrow or later (ADR-0018), in a slot of that weekday's operating hours. */
+/** A Pickup & Return or Local Meetup's collection: tomorrow or later (ADR-0018), in a slot of that weekday's operating hours. */
 function validateCollection(date: string, slot: string, today: string, settings: SiteSettings): void {
   if (!isCalendarDate(date) || date < addDays(today, 1)) {
     throw new BookingValidationError("Choose a collection date from tomorrow onward.");
@@ -634,7 +634,7 @@ function confirmationEmailBody(order: Order, payment: PaymentInstructions, inbox
   const { fulfillment } = order;
   const nextStep =
     fulfillment.method === "PICKUP"
-      ? `Local Drop-Off: DJ will collect ${pairs} on ${fulfillment.date}, ${fulfillment.slot}, and drop them back off when they're done.`
+      ? `Pickup & Return: DJ will collect ${pairs} on ${fulfillment.date}, ${fulfillment.slot}, and drop them back off when they're done.`
       : fulfillment.method === "MEETUP"
         ? `Local Meetup: meet DJ at ${MEETUP_LOCATION.line1}, ${MEETUP_LOCATION.city}, ${MEETUP_LOCATION.state} ${MEETUP_LOCATION.zip} on ${fulfillment.date}, ${fulfillment.slot}, and you'll get ${pairs} back at the same spot when they're done. Map: ${MEETUP_LOCATION.mapsUrl}`
         : `Mail-In: we'll email you where to ship ${pairs}, and ship them back when they're done.`;

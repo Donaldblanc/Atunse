@@ -43,7 +43,7 @@ Full detail: `docs/SPEC.md` ("Where the build stands"). Open work: `docs/TODO.md
 - **Services & Pricing** (`/admin/services`, #162): Services and Bundles tables with edit panels, images, deactivate (never delete), stale-form check, and a Bundle's "Offer ends" date. **The site and booking read these tables** (ADR-0016 step 2): a save shows on the customer pages at once.
 - **Inventory** (`/admin/inventory`): stat cards, filters (search, category, status, supplier), paged table, item panel (Details edit + Adjust stock + images, Stock History, Supplier + Add supplier), Add Item dialog. No delete (Deactivate/Reactivate; status is derived from stock); no "vs last month" trends, column sorting or Related tab.
 - **Messages** (`/admin/messages`, #163): inbox with search, status tabs, channel filter, paging, thread view with Mark read and email reply, New Message (emails the customer), archive.
-- **Settings** (`/admin/settings`, #164): Business Profile (details, logo, hours, Local Drop-Off/Mail-In switches) and the admin's own account. **Read by the customer site:** collection slots come from each weekday's hours, a switched-off Fulfillment Method isn't offered (and is refused by `submitOrder`), and the footer and Contact page show the business name and contact details.
+- **Settings** (`/admin/settings`, #164): Business Profile (details, logo, hours, Pickup & Return/Local Meetup/Mail-In switches) and the admin's own account. **Read by the customer site:** collection slots come from each weekday's hours, a switched-off Fulfillment Method isn't offered (and is refused by `submitOrder`), and the footer and Contact page show the business name and contact details.
 - **Admin security hardening** (#168): revocable sessions (`Account.sessionVersion`), `__Host-` cookies, scrypt N=2^17 with rehash on login, email change needs the password, rate-limited password checks, Origin/JSON guards on admin API routes (ADR-0014 amendment, `gotchas.md`).
 - **Booking age check and cancellation** (#167): birth month/year on Your Info, 18+ enforced server-side and stored on the Order; "Need to cancel? Email us at `CONTACT_EMAIL`" on Review, Confirmation and the confirmation email.
 - **Copyright Policy** (`/copyright`, #165): DMCA notice and counter-notice page, hidden (404, no footer link) until `DMCA_AGENT_*` are set.
@@ -54,13 +54,14 @@ Full detail: `docs/SPEC.md` ("Where the build stands"). Open work: `docs/TODO.md
 - **SEO and launch polish:** per-page titles, descriptions, canonical and Open Graph tags (`shared/site/page-metadata.ts`), `robots.txt`, `sitemap.xml`, a favicon (`app/icon.svg`, placeholder mark), a custom 404, WebP hero images, noindex outside production. `SITE_URL` sets the public origin.
 - **CSP enforced** (`next.config.mjs`); `CSP_REPORT_ONLY=true` falls back to report-only. Scripts still allow `'unsafe-inline'` (nonces would make every page dynamic).
 - **Indexes** for the Overview schedule, a customer's Orders, an Order's pairs, pair status and the Payments list.
+- **Handoff methods & fees** (ADR-0018, #180–#184): Local Meetup, Pickup & Return and Mail-In with server-computed ZIP-zone fees (free at $100+ inside NYC and for Mail-In), a fee line in the booking summary, emails, Order detail and the Services page's Pickup & Shipping table; the new 4-bundle lineup with "Includes free NYC pickup"; "Local Drop-Off" is retired sitewide.
 - **Bell notifications** for received payments and low stock (written in the same transaction as the change); the Low Stock dialog links to Inventory.
 
 ## Not built (admin screens in SPEC's inventory)
 None: every sidebar entry is built.
 
 ## Top open items (see TODO.md for the rest)
-- **Client feedback of 2026-12-01** (`docs/plans/feedback-2026-12-01.md`): 5 PRs, ~17–25 h. Booking Step 3 becomes Local Meetup / Pickup & Return / Mail-In with ZIP-based fees; new bundle lineup (before Dec 21); fixes and copy.
+- **Client feedback of 2026-12-01** (`docs/plans/feedback-2026-12-01.md`): PRs #179–#184 are open; merge in label order. Open decisions for DJ are listed in TODO.md.
 - **Release 0.8.0** merged to main (#178, 2026-11-25): production now runs Inventory, the database-driven site, SEO, CSP, indexes, My bookings and the bell notifications.
 - **Launch blockers (owner):** Privacy Policy PDF must mention birth month/year (and drop its drafting notes and "pickup"); sales tax decision; set `CONTACT_EMAIL`, Resend (`RESEND_API_KEY`, `EMAIL_FROM`, monitored) and `ZELLE_RECIPIENT`/`ZELLE_NAME` in Vercel; register the DMCA agent; fill Settings → Business Profile on production.
 - **Launch blockers (code):** no error monitoring (e.g. Sentry) or uptime check; the Mail-In "where to ship" email isn't sent; confirmation emails need Resend.

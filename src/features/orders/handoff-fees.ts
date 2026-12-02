@@ -142,3 +142,27 @@ export function handoffFeeLine(method: FulfillmentMethod, fee: { feeCents: numbe
   const label = method === "MAIL_IN" ? "Return shipping" : "Pickup & return";
   return `${label}: ${fee.waived ? `FREE (orders ${dollars(FREE_HANDOFF_THRESHOLD_CENTS)}+)` : dollars(fee.feeCents)}`;
 }
+
+/**
+ * The FAQ answer to "How do I get my sneakers to you?": the three options
+ * and their fees, built from the constants above so it can't drift.
+ */
+export function handoffOptionsAnswer(): string {
+  const threshold = dollars(FREE_HANDOFF_THRESHOLD_CENTS);
+  const f = PICKUP_ZONE_FEE_CENTS;
+  return (
+    `Three ways. Local Meetup is free: meet DJ at ${MEETUP_LOCATION.line1}, ${MEETUP_LOCATION.city}. ` +
+    `Pickup & Return in NY, NJ and CT: DJ collects from your address and brings it back, from ${dollars(f.QUEENS_BROOKLYN)} ` +
+    `(${dollars(f.QUEENS_BROOKLYN)} Queens/Brooklyn, ${dollars(f.MANHATTAN_BRONX_SI)} Manhattan/Bronx/Staten Island, ${dollars(f.OUTSIDE_NYC)} elsewhere), ` +
+    `free in NYC on orders of ${threshold}+. ` +
+    `Mail-In from anywhere in the US: we email you where to send your pair, and return shipping is ${dollars(MAIL_IN_RETURN_CENTS)}, free on orders of ${threshold}+.`
+  );
+}
+
+/** The perk a Bundle card shows when its price clears the free-handoff threshold. */
+export const FREE_NYC_PICKUP_PERK = "Includes free NYC pickup";
+
+/** Whether a Bundle card says it includes free NYC pickup: the price clears the threshold and Pickup & Return is on in Settings. */
+export function bundleIncludesFreePickup(bundlePriceCents: number, pickupEnabled: boolean): boolean {
+  return pickupEnabled && bundlePriceCents >= FREE_HANDOFF_THRESHOLD_CENTS;
+}
