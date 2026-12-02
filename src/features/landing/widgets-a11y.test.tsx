@@ -9,7 +9,7 @@ const { NavDrawer } = await import("./nav-drawer");
 const { MobileTabBar } = await import("./mobile-tabbar");
 const { ThemeToggle } = await import("./theme-toggle");
 const { BrandMarquee } = await import("./brand-marquee");
-const { BRAND_LOGOS } = await import("./brand-logos");
+const { BRAND_NAMES } = await import("./brand-logos");
 
 const reviews = [{ stars: 5, quote: "Great.", name: "A", loc: "NYC", initials: "A" }];
 
@@ -50,8 +50,8 @@ describe("landing widgets: accessible markup", () => {
 
   it("brand marquee reads each brand once", () => {
     const el = <BrandMarquee />;
-    // Both theme variants of every logo in the repeated copy are hidden.
-    expect(markup(el).match(/aria-hidden="true"/g)).toHaveLength(BRAND_LOGOS.length);
+    // Every brand in the repeated copy is hidden.
+    expect(markup(el).match(/aria-hidden="true"/g)).toHaveLength(BRAND_NAMES.length);
     expect(a11yProblems(el)).toEqual([]);
   });
 });

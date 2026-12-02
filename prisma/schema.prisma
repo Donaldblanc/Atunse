@@ -480,6 +480,9 @@ model Bundle {
   name           String
   priceCents     Int
   perks          String[]
+  tagline        String? // one line under the name on the site
+  valueLine      String? // e.g. "Worth $150–180 · Save up to $45"
+  tag            String? // short badge, e.g. "BEST VALUE", "SEASONAL"
   pairServiceIds String[]  @default(["premium"]) // the Services every pair of the Bundle gets
   endsAt         DateTime? // a promotion's last instant (exclusive); null = always on
   internalNotes  String?

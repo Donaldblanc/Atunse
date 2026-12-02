@@ -95,6 +95,15 @@ describe("PrismaCatalogRepository (integration)", () => {
     expect(updated?.active).toBe(false);
   });
 
+  it("round-trips a Bundle's tag, tagline and value line", async () => {
+    const created = await repo.createBundle({ id: TEST_BUNDLE_ID, name: "Integration Bundle", priceCents: 5000, perks: [], tag: "BEST VALUE", tagline: "Bring back the bright.", valueLine: "Worth $270–300", position: 999 });
+    expect([created.tag, created.tagline, created.valueLine]).toEqual(["BEST VALUE", "Bring back the bright.", "Worth $270–300"]);
+
+    const updated = await repo.updateBundle(TEST_BUNDLE_ID, { tag: null, tagline: "New line." });
+    expect([updated?.tag, updated?.tagline, updated?.valueLine]).toEqual([null, "New line.", "Worth $270–300"]);
+    expect((await repo.getBundle(TEST_BUNDLE_ID))?.tagline).toBe("New line.");
+  });
+
   it("adds and removes Bundle images", async () => {
     await repo.createBundle({ id: TEST_BUNDLE_ID, name: "Integration Bundle", priceCents: 5000, perks: [], position: 999 });
 

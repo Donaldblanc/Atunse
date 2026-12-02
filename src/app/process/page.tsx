@@ -4,7 +4,6 @@ import { pageMetadata } from "@/shared/site/page-metadata";
 import { SiteNav } from "@/features/landing/site-nav";
 import { SiteFooter } from "@/features/landing/site-footer";
 import { MobileTabBar } from "@/features/landing/mobile-tabbar";
-import { MobileBookBar } from "@/features/landing/mobile-book-bar";
 import { ArrowIcon } from "@/features/landing/arrow-icon";
 import { getGalleryImageUrl } from "@/features/landing/gallery";
 import { PROCESS_HERO_IMAGE, PROCESS_STEPS } from "@/features/landing/process";
@@ -78,7 +77,6 @@ export default function ProcessPage() {
       </main>
 
       <SiteFooter active="process" />
-      <MobileBookBar />
       <MobileTabBar />
     </div>
   );

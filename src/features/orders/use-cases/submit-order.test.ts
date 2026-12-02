@@ -542,17 +542,17 @@ describe("submitOrder", () => {
 
   describe("Bundles (three pairs, one Order)", () => {
     it("books three Items, each Premium Clean, recording the Bundle and keeping the pairs in order", async () => {
-      const input = validBundleInput("revival");
+      const input = validBundleInput("fresh-three");
       input.items = input.items.map((pair, i) => ({ ...pair, brand: `Pair ${i + 1}` }));
       const order = await submitOrder(bookingDeps(), guest, input);
 
-      expect(order.bundleId).toBe("revival");
+      expect(order.bundleId).toBe("fresh-three");
       expect(order.items.map((item) => item.brand)).toEqual(["Pair 1", "Pair 2", "Pair 3"]);
       expect(order.items.every((item) => item.serviceIds.join() === "premium")).toBe(true);
-      expect(order.items.map((item) => item.estimate.cents)).toEqual([5000, 5000, 5000]);
-      expect(order.estimate.cents).toBe(15000);
+      expect(order.items.map((item) => item.estimate.cents)).toEqual([4500, 4500, 4500]);
+      expect(order.estimate.cents).toBe(13500);
       expect(order.estimateIsMinimum).toBe(false);
-      expect(order.deposit.cents).toBe(7500);
+      expect(order.deposit.cents).toBe(6750);
     });
 
     describe("Start of Fall Special", () => {
@@ -584,27 +584,27 @@ describe("submitOrder", () => {
 
       it("leaves the standing Bundles bookable after that date", async () => {
         const late = bookingDeps({ now: () => new Date("2027-01-05T15:00:00Z") });
-        const input = validBundleInput("revival", { fulfillment: { method: "MAIL_IN", address: mailInAddress, preferredDate: null } });
+        const input = validBundleInput("fresh-three", { fulfillment: { method: "MAIL_IN", address: mailInAddress, preferredDate: null } });
         await expect(submitOrder(late, guest, input)).resolves.toBeDefined();
       });
     });
 
     it("splits a price that doesn't divide by three with the leftover cent on the first pair", async () => {
-      const order = await submitOrder(bookingDeps(), guest, validBundleInput("restoration"));
-      expect(order.items.map((item) => item.estimate.cents)).toEqual([5834, 5833, 5833]);
-      expect(order.estimate.cents).toBe(17500);
-      expect(order.deposit.cents).toBe(8750);
+      const order = await submitOrder(bookingDeps(), guest, validBundleInput("collectors-triple"));
+      expect(order.items.map((item) => item.estimate.cents)).toEqual([8834, 8833, 8833]);
+      expect(order.estimate.cents).toBe(26500);
+      expect(order.deposit.cents).toBe(13250);
     });
 
     it("waives the Suede Fee and adds Rush once", async () => {
-      const input = validBundleInput("collector", { rush: true });
+      const input = validBundleInput("collectors-triple", { rush: true });
       input.items = input.items.map((pair) => ({ ...pair, material: "Suede" }));
       const order = await submitOrder(bookingDeps(), guest, input);
-      expect(order.estimate.cents).toBe(20000 + 2000);
+      expect(order.estimate.cents).toBe(26500 + 2000);
     });
 
     it("gives each pair its own Add-ons on top of its share of the Bundle", async () => {
-      const input = validBundleInput("revival");
+      const input = validBundleInput("fresh-three");
       input.items = input.items.map((pair, i) => ({ ...pair, serviceIds: [[], ["laces"], ["deodorizing", "waterproofing"]][i]! }));
       const order = await submitOrder(bookingDeps(), guest, input);
       expect(order.items.map((item) => item.serviceIds)).toEqual([
@@ -612,9 +612,9 @@ describe("submitOrder", () => {
         ["premium", "laces"],
         ["premium", "deodorizing", "waterproofing"],
       ]);
-      expect(order.items.map((item) => item.estimate.cents)).toEqual([5000, 6500, 6500]);
-      expect(order.estimate.cents).toBe(15000 + 1500 + 1000 + 500);
-      expect(order.deposit.cents).toBe(9000);
+      expect(order.items.map((item) => item.estimate.cents)).toEqual([4500, 6000, 6000]);
+      expect(order.estimate.cents).toBe(13500 + 1500 + 1000 + 500);
+      expect(order.deposit.cents).toBe(8250);
     });
 
     it("keeps each pair's photos with that pair, each as its own verified copy", async () => {
@@ -626,16 +626,16 @@ describe("submitOrder", () => {
 
     it("names the Bundle and all the pairs in the confirmation email", async () => {
       const deps = bookingDeps();
-      await submitOrder(deps, guest, validBundleInput("revival"));
-      expect(deps.notifications.sent[0]!.body).toContain("The Revival Pack");
+      await submitOrder(deps, guest, validBundleInput("fresh-three"));
+      expect(deps.notifications.sent[0]!.body).toContain("The Fresh Three");
       expect(deps.notifications.sent[0]!.body).toContain("your 3 pairs");
     });
 
     it.each([
-      ["two pairs", () => validBundleInput("revival", { items: [validPair({ serviceIds: [] }, 0), validPair({ serviceIds: [] }, 1)] })],
+      ["two pairs", () => validBundleInput("fresh-three", { items: [validPair({ serviceIds: [] }, 0), validPair({ serviceIds: [] }, 1)] })],
       ["an unknown Bundle", () => validBundleInput("mystery")],
-      ["Services other than Add-ons chosen per pair", () => validBundleInput("revival", { items: [0, 1, 2].map((i) => validPair({}, i)) })],
-      ["the same photo on two pairs", () => validBundleInput("revival", { items: [0, 0, 1].map((i) => validPair({ serviceIds: [] }, i)) })],
+      ["Services other than Add-ons chosen per pair", () => validBundleInput("fresh-three", { items: [0, 1, 2].map((i) => validPair({}, i)) })],
+      ["the same photo on two pairs", () => validBundleInput("fresh-three", { items: [0, 0, 1].map((i) => validPair({ serviceIds: [] }, i)) })],
       ["three pairs without a Bundle", () => validBookingInput({ items: [0, 1, 2].map((i) => validPair({}, i)) })],
     ])("rejects %s", async (_label, input) => {
       await expect(submitOrder(bookingDeps(), guest, input())).rejects.toThrow(BookingValidationError);
@@ -650,12 +650,12 @@ describe("submitOrder", () => {
 
   describe("Bundle review fixes (#85)", () => {
     it("gives each Bundle Item its own services array, never the catalog constant", async () => {
-      const order = await submitOrder(bookingDeps(), guest, validBundleInput("revival"));
+      const order = await submitOrder(bookingDeps(), guest, validBundleInput("fresh-three"));
       const [a, b, c] = order.items.map((item) => item.serviceIds);
       expect(a).toEqual(["premium"]);
       expect(a).not.toBe(b);
       expect(b).not.toBe(c);
-      expect(a).not.toBe(DEFAULT_CATALOG.bundles.find((bundle) => bundle.id === "revival")!.pairServiceIds);
+      expect(a).not.toBe(DEFAULT_CATALOG.bundles.find((bundle) => bundle.id === "fresh-three")!.pairServiceIds);
     });
 
     it("never has more than 10 storage calls in flight for a 30-photo Bundle", async () => {
@@ -678,7 +678,7 @@ describe("submitOrder", () => {
       deps.storage.copy = (from, to) => track(() => copy.call(deps.storage, from, to))();
       deps.storage.inspect = (key) => track(() => inspect.call(deps.storage, key))();
 
-      const input = validBundleInput("revival");
+      const input = validBundleInput("fresh-three");
       input.items = input.items.map((item, pair) => ({ ...item, photoKeys: keys.slice(pair * 10, pair * 10 + 10) }));
       const order = await submitOrder(deps, guest, input);
 
@@ -789,17 +789,17 @@ describe("submitOrder", () => {
 
     it("refuses an inactive Add-on on a Bundle pair, and an inactive Bundle", async () => {
       const noLaces = withCatalog((c) => ({ ...c, services: c.services.map((service) => (service.id === "laces" ? { ...service, active: false } : service)) }));
-      const input = validBundleInput("revival", { fulfillment: mailIn });
+      const input = validBundleInput("fresh-three", { fulfillment: mailIn });
       input.items[0] = { ...input.items[0]!, serviceIds: ["laces"] };
       await expect(submitOrder(noLaces, guest, input)).rejects.toThrow("Lace Replacement isn't available any more.");
 
-      const noRevival = withCatalog((c) => ({ ...c, bundles: c.bundles.map((bundle) => (bundle.id === "revival" ? { ...bundle, active: false } : bundle)) }));
-      await expect(submitOrder(noRevival, guest, validBundleInput("revival", { fulfillment: mailIn }))).rejects.toThrow("The Revival Pack isn't available any more.");
+      const noRevival = withCatalog((c) => ({ ...c, bundles: c.bundles.map((bundle) => (bundle.id === "fresh-three" ? { ...bundle, active: false } : bundle)) }));
+      await expect(submitOrder(noRevival, guest, validBundleInput("fresh-three", { fulfillment: mailIn }))).rejects.toThrow("The Fresh Three isn't available any more.");
     });
 
     it("gives a Bundle's pairs the Services the database says it has", async () => {
-      const deps = withCatalog((c) => ({ ...c, bundles: c.bundles.map((bundle) => (bundle.id === "revival" ? { ...bundle, pairServiceIds: ["standard"] } : bundle)) }));
-      const order = await submitOrder(deps, guest, validBundleInput("revival", { fulfillment: mailIn }));
+      const deps = withCatalog((c) => ({ ...c, bundles: c.bundles.map((bundle) => (bundle.id === "fresh-three" ? { ...bundle, pairServiceIds: ["standard"] } : bundle)) }));
+      const order = await submitOrder(deps, guest, validBundleInput("fresh-three", { fulfillment: mailIn }));
       expect(order.items.map((item) => item.serviceIds)).toEqual([["standard"], ["standard"], ["standard"]]);
     });
 

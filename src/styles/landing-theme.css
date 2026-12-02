@@ -397,24 +397,11 @@
   white-space: nowrap;
   flex: none;
   opacity: 0.85;
-}
-
-.landing-trust-wordmark img {
-  height: 22px;
-  width: auto;
-  display: block;
-}
-
-.landing-trust-wordmark .logo-white {
-  display: none;
-}
-
-.landing[data-theme="dark"] .landing-trust-wordmark .logo-black {
-  display: none;
-}
-
-.landing[data-theme="dark"] .landing-trust-wordmark .logo-white {
-  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
 }
 
 /* ---------- services ---------- */
@@ -1805,6 +1792,21 @@
   justify-content: center;
 }
 
+.services-page-bundle-tagline {
+  margin: 14px 0 16px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.services-page-bundle-note {
+  max-width: 1180px;
+  margin: -36px auto 60px;
+  padding: 0 32px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
 .services-page-restoration-head {
   padding: 8px 32px 20px;
   max-width: 1180px;
@@ -2321,6 +2323,46 @@
   font-size: 12.5px;
   color: var(--ink-soft);
   line-height: 1.45;
+}
+
+/* Bundle cards on the Service step: tagline, perks as bullets, value line. */
+.booking-page-service-body .booking-page-bundle-tagline {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.booking-page-service-body .booking-page-bundle-perks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+.booking-page-service-body .booking-page-bundle-perk {
+  display: block;
+  padding-left: 14px;
+  position: relative;
+}
+
+.booking-page-service-body .booking-page-bundle-perk::before {
+  content: "•";
+  position: absolute;
+  left: 2px;
+}
+
+.booking-page-service-body .booking-page-bundle-value {
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--blue-text);
+}
+
+.booking-page-bundle-note {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  line-height: 1.5;
+  margin: 12px 0 20px;
 }
 
 .booking-page-service-price {
@@ -3782,14 +3824,6 @@
   display: none;
 }
 
-.landing-mobile-book-bar {
-  display: none;
-}
-
-.landing-mobile-book-bar-spacer {
-  display: none;
-}
-
 /* Tablets: the booking page stacks into one column. These rules must come
    after the booking base rules above; in the earlier 900px block they were
    overridden, so tablets got two cramped columns and the step indicator ran
@@ -3981,33 +4015,9 @@
     display: block;
     height: 68px;
   }
-
-  /* Persistent "Book Now" bar, stacked directly above the tab bar. */
-  .landing-mobile-book-bar {
-    display: flex;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 68px;
-    z-index: 79;
-    padding: 10px 16px;
-    background: var(--bg);
-    border-top: 1px solid var(--line);
-  }
-  .landing-mobile-book-bar .landing-btn-primary {
-    width: 100%;
-    justify-content: center;
-  }
-  .landing-mobile-book-bar-spacer {
-    display: block;
-    height: 62px;
-  }
-  /* [hidden] alone loses to the display:flex/block rules above on
-     specificity, so it wouldn't actually hide the bar while the page's
-     own hero CTA is in view — this makes the JS-driven hide effective. */
-  .landing-mobile-book-bar[hidden],
-  .landing-mobile-book-bar-spacer[hidden] {
-    display: none;
+  /* Lift the cookie-settings icon above the tab bar so it never covers a tab. */
+  #stcm-icon {
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px) + 12px) !important;
   }
 
   .landing-about-hero {
@@ -4988,6 +4998,15 @@
 .landing-promo-tiers span {
   margin: 0 6px;
   color: var(--ink-soft);
+}
+
+@media (max-width: 600px) {
+  .landing-promo-tiers strong {
+    display: block;
+  }
+  .landing-promo-tiers span[aria-hidden="true"] {
+    display: none;
+  }
 }
 
 .landing-promo-tiers small {

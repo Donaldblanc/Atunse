@@ -41,6 +41,9 @@ export interface BundleRecord {
   name: string;
   priceCents: number;
   perks: string[];
+  tagline: string | null;
+  valueLine: string | null;
+  tag: string | null;
   /** The Services every pair of the Bundle gets. */
   pairServiceIds: string[];
   /** A promotion's last instant (exclusive); null for an always-on Bundle. */
@@ -68,6 +71,9 @@ export interface BundleUpdate {
   name?: string;
   priceCents?: number;
   perks?: string[];
+  tagline?: string | null;
+  valueLine?: string | null;
+  tag?: string | null;
   active?: boolean;
   endsAt?: Date | null;
   internalNotes?: string | null;
@@ -78,6 +84,9 @@ export interface NewBundleInput {
   name: string;
   priceCents: number;
   perks: string[];
+  tagline?: string | null;
+  valueLine?: string | null;
+  tag?: string | null;
   /** Defaults to ["premium"]. */
   pairServiceIds?: string[];
   internalNotes?: string | null;

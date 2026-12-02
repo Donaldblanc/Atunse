@@ -82,7 +82,7 @@ export function validPair(overrides: Partial<PairInput> = {}, photo = 0): PairIn
 }
 
 /** A valid three-pair Bundle booking: each pair has its own photo. */
-export function validBundleInput(bundleId = "revival", overrides: Partial<SubmitOrderInput> = {}): SubmitOrderInput {
+export function validBundleInput(bundleId = "fresh-three", overrides: Partial<SubmitOrderInput> = {}): SubmitOrderInput {
   return validBookingInput({
     bundleId,
     items: [0, 1, 2].map((photo) => validPair({ serviceIds: [] }, photo)),

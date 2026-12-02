@@ -60,4 +60,11 @@ describe("recordsToCatalog", () => {
     expect(catalog.bundles[0]).not.toHaveProperty("endsAt");
     expect(JSON.parse(JSON.stringify(catalog))).toEqual(catalog);
   });
+
+  it("carries a Bundle's display fields, leaving absent ones out", () => {
+    const catalog = recordsToCatalog([], [makeBundle({ id: "a", tag: "BEST VALUE", tagline: "Line.", valueLine: "Worth $1" }), makeBundle({ id: "b" })]);
+    expect(catalog.bundles[0]).toMatchObject({ tag: "BEST VALUE", tagline: "Line.", valueLine: "Worth $1" });
+    expect(catalog.bundles[1]).not.toHaveProperty("tag");
+    expect(catalog.bundles[1]).not.toHaveProperty("tagline");
+  });
 });

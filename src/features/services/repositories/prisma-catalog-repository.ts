@@ -43,6 +43,9 @@ function toBundle(row: {
   name: string;
   priceCents: number;
   perks: string[];
+  tagline: string | null;
+  valueLine: string | null;
+  tag: string | null;
   pairServiceIds: string[];
   endsAt: Date | null;
   internalNotes: string | null;
@@ -127,6 +130,9 @@ export class PrismaCatalogRepository implements CatalogRepository {
           name: input.name,
           priceCents: input.priceCents,
           perks: input.perks,
+          tagline: input.tagline ?? null,
+          valueLine: input.valueLine ?? null,
+          tag: input.tag ?? null,
           pairServiceIds: input.pairServiceIds ?? ["premium"],
           internalNotes: input.internalNotes ?? null,
           position: input.position,
