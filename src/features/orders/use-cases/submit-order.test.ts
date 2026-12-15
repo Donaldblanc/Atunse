@@ -696,7 +696,7 @@ describe("submitOrder", () => {
         recipientAccountId: null,
         orderId: order.id,
         title: `New booking ${orderNumber(order.number)}`,
-        body: "Jordan · Standard Clean, Lace Replacement · Local Drop-Off 2026-10-03",
+        body: "Jordan · Standard Clean, Lace Replacement · Pickup & Return 2026-10-03",
       });
       for (const pii of ["123 Main", "555", "customer@example.com", "Smith"]) expect(`${note.title} ${note.body}`).not.toContain(pii);
     });
@@ -796,11 +796,11 @@ describe("submitOrder", () => {
 
     it("refuses a Fulfillment Method Settings has switched off", async () => {
       const noDropOff = withSettings((settings) => ({ ...settings, allowLocalDropOff: false }));
-      await expect(submitOrder(noDropOff, guest, validBookingInput())).rejects.toThrow("Local Drop-Off isn't available right now. Choose Local Meetup or Mail-In instead.");
+      await expect(submitOrder(noDropOff, guest, validBookingInput())).rejects.toThrow("Pickup & Return isn't available right now. Choose Local Meetup or Mail-In instead.");
       await expect(submitOrder(noDropOff, guest, validBookingInput({ fulfillment: mailIn }))).resolves.toBeDefined();
 
       const noMailIn = withSettings((settings) => ({ ...settings, allowMailIn: false }));
-      await expect(submitOrder(noMailIn, guest, validBookingInput({ fulfillment: mailIn }))).rejects.toThrow("Mail-In isn't available right now. Choose Local Drop-Off or Local Meetup instead.");
+      await expect(submitOrder(noMailIn, guest, validBookingInput({ fulfillment: mailIn }))).rejects.toThrow("Mail-In isn't available right now. Choose Pickup & Return or Local Meetup instead.");
 
       const neither = withSettings((settings) => ({ ...settings, allowLocalDropOff: false, allowLocalMeetup: false, allowMailIn: false }));
       await expect(submitOrder(neither, guest, validBookingInput())).rejects.toThrow(FulfillmentMethodUnavailableError);
@@ -920,13 +920,13 @@ describe("submitOrder", () => {
         expect(body).toContain("2026-10-03, 4:30 PM – 5:00 PM");
         expect(body).toContain("https://www.google.com/maps/search/?api=1&query=90-15+Queens+Blvd+Elmhurst+NY+11373");
         expect(body).not.toMatch(/Return shipping|Pickup & return/);
-        expect(body).not.toContain("Local Drop-Off");
+        expect(body).not.toContain("Pickup & Return");
       });
 
       it("is refused when Settings has Local Meetup off", async () => {
         const off = bookingDeps({ settings: { load: async () => ({ ...DEFAULT_SITE_SETTINGS, allowLocalMeetup: false }) } });
         await expect(submitOrder(off, guest, validBookingInput({ fulfillment: meetup() }))).rejects.toThrow(
-          "Local Meetup isn't available right now. Choose Local Drop-Off or Mail-In instead.",
+          "Local Meetup isn't available right now. Choose Pickup & Return or Mail-In instead.",
         );
         await expect(submitOrder(off, guest, validBookingInput({ fulfillment: meetup() }))).rejects.toThrow(FulfillmentMethodUnavailableError);
       });

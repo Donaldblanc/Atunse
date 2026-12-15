@@ -2,8 +2,9 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-// CONTEXT.md: the Fulfillment Methods are Local Drop-Off (DJ collects the
-// pair and drops it back off) and Mail-In. Customers never bring sneakers
+// CONTEXT.md: the Fulfillment Methods are Local Meetup, Pickup & Return (DJ
+// collects the pair and drops it back off) and Mail-In. "Local Drop-Off" is
+// the retired name for Pickup & Return (ADR-0018). Customers never bring sneakers
 // in, and Mail-In customers arrange their own shipping (ADR-0010, no
 // labels). Customer-facing copy on the marketing pages and in the booking
 // flow must never promise otherwise. Nor does the copy
@@ -62,12 +63,12 @@ describe("customer-facing copy", () => {
   // own wording is allowed (ADR-0018): "Pickup & Return" (the label) and the
   // handoff-fee phrases ("free pickup", "Pickup from $10", "Pickup date & window").
   // Any other use of the word is still banned.
-  const ALLOWED = /pickup & return|free pickup\b|pickup from \$|pickup date & window/gi;
-  const flagged = (text: string) => /\bpick[\s-]?ups?\b/i.test(text.replace(ALLOWED, "")) && (/\s/.test(text) || text === "Pickup");
+  const ALLOWED = /pickup & return|free (nyc )?pickup\b|pickup from \$|pickup date & window/gi;
+  const flagged = (text: string) => /\bpick[\s-]?ups?\b/i.test(text.replace(/\$\{[^}]*\}/g, "$$0").replace(ALLOWED, "")) && (/\s/.test(text) || text === "Pickup");
 
   it("flags other pickup wording but not the allowed phrases", () => {
     for (const bad of ["Choose a pickup date", "pickup service", "Pickup window"]) expect(flagged(bad)).toBe(true);
-    for (const ok of ["Pickup & Return", "Pickup date & window", "Free pickup & return", "Pickup from $10"]) expect(flagged(ok)).toBe(false);
+    for (const ok of ["Pickup & Return", "Includes free NYC pickup", "Pickup date & window", "Free pickup & return", "Pickup from $10"]) expect(flagged(ok)).toBe(false);
   });
 
   it("says pickup to customers only as Pickup & Return", () => {
@@ -76,6 +77,25 @@ describe("customer-facing copy", () => {
       [...withoutComments(readFileSync(file, "utf8")).matchAll(TEXT)]
         .map((m) => (m[1] ?? m[2] ?? m[3] ?? m[4] ?? "").trim())
         .filter(flagged)
+        .map((text) => `${path.relative(ROOT, file)}: ${text.slice(0, 80)}`),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  // The retired name: customers read Pickup & Return now.
+  const retiredName = (text: string) => /local drop[\s-]?off/i.test(text);
+
+  it("flags the retired Local Drop-Off name", () => {
+    for (const bad of ["Book a Local Drop-Off", "local drop off in NJ"]) expect(retiredName(bad)).toBe(true);
+    for (const ok of ["Pickup & Return", "Ready for Drop-Off/Shipping"]) expect(retiredName(ok)).toBe(false);
+  });
+
+  it("never calls Pickup & Return by its retired name", () => {
+    const TEXT = /"([^"\\\n]*)"|'([^'\\\n]*)'|`([^`]*)`|>([^<>{}"'();=]+)</g;
+    const offenders = [...DIRS, "src/features/orders"].flatMap(sourceFiles).flatMap((file) =>
+      [...withoutComments(readFileSync(file, "utf8")).matchAll(TEXT)]
+        .map((m) => (m[1] ?? m[2] ?? m[3] ?? m[4] ?? "").trim())
+        .filter(retiredName)
         .map((text) => `${path.relative(ROOT, file)}: ${text.slice(0, 80)}`),
     );
     expect(offenders).toEqual([]);

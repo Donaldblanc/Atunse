@@ -208,10 +208,18 @@ export function OrderDetailBody({
                   )}
                 </dd>
               </div>
+              {customer.zone && (
+                <div>
+                  <dt>Zone</dt>
+                  <dd>{customer.zone}</dd>
+                </div>
+              )}
               <div>
-                <dt>Address</dt>
+                <dt>{customer.meetupSpot ? "Meetup spot" : "Address"}</dt>
                 <dd>
-                  {customer.address.length === 0
+                  {customer.meetupSpot
+                    ? customer.meetupSpot
+                    : customer.address.length === 0
                     ? "—"
                     : customer.address.map((line) => (
                         <span key={line} className="od-line">
@@ -220,6 +228,12 @@ export function OrderDetailBody({
                       ))}
                 </dd>
               </div>
+              {customer.accessNotes && (
+                <div>
+                  <dt>Access notes</dt>
+                  <dd>{customer.accessNotes}</dd>
+                </div>
+              )}
             </dl>
           </section>
 
@@ -345,6 +359,10 @@ export function OrderDetailBody({
                   <dd>{payment.rush.format()}</dd>
                 </div>
               )}
+              <div>
+                <dt>{payment.handoffFee.label}</dt>
+                <dd>{payment.handoffFee.free ? "FREE" : payment.handoffFee.amount.format()}</dd>
+              </div>
               <div>
                 <dt>Deposit due</dt>
                 <dd>{payment.depositDue.format()}</dd>

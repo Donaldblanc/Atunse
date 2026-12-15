@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ArrowRight, TriangleAlert } from "lucide-react";
 import { BUNDLE_OXIDATION_NOTE, catalogService, formatPrice, formatServicePrice, isSeasonalBundle, serviceNotes } from "@/features/orders/service-catalog";
+import { bundleIncludesFreePickup, FREE_NYC_PICKUP_PERK } from "@/features/orders/handoff-fees";
 import { useSiteData } from "./site-data-context";
 import { SERVICES } from "@/features/landing/services";
 import { ServiceRow } from "./service-row";
@@ -23,7 +24,7 @@ export function ServiceStep({
   onSelectBundle: (id: string) => void;
   onContinue: () => void;
 }) {
-  const { catalog, services: bookingServices, bundles } = useSiteData();
+  const { catalog, services: bookingServices, bundles, settings } = useSiteData();
   const [attempted, setAttempted] = useState(false);
   const canContinue = isBundle ? bundles.length > 0 : selectedServiceIds.length > 0;
   const showWarning = attempted && !canContinue;
@@ -40,7 +41,7 @@ export function ServiceStep({
         <>
           {bundle.tagline && <span className="booking-page-bundle-tagline">{bundle.tagline}</span>}
           <span className="booking-page-bundle-perks">
-            {bundle.perks.map((perk) => (
+            {[...bundle.perks, ...(bundleIncludesFreePickup(bundle.priceCents, settings.allowLocalDropOff) ? [FREE_NYC_PICKUP_PERK] : [])].map((perk) => (
               <span className="booking-page-bundle-perk" key={perk}>
                 {perk}
               </span>

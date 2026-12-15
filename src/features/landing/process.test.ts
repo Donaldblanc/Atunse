@@ -13,11 +13,11 @@ describe("process page", () => {
     }
   });
 
-  it("offers Local Drop-Off and Mail-In, and never says pickup or asks customers to come in", () => {
+  it("offers Pickup & Return and Mail-In, and never says pickup otherwise or asks customers to come in", () => {
     const copy = PROCESS_STEPS.map((step) => `${step.title} ${step.description}`).join(" ");
-    expect(copy).not.toMatch(/pick[\s-]?up|our store/i);
-    expect(copy).toMatch(/Local Drop-Off/);
-    expect(copy).toMatch(/mail in/i);
+    expect(copy.replace(/Pickup & Return/g, "")).not.toMatch(/pick[\s-]?up|our store/i);
+    expect(copy).toMatch(/Pickup & Return/);
+    expect(copy).toMatch(/mail[\s-]in/i);
   });
 
   it("is linked from the nav", () => {

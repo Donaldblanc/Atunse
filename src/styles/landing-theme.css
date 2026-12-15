@@ -5154,3 +5154,87 @@
     padding-top: 14px;
   }
 }
+
+/* Services page: the Pickup & Shipping fee table. Stacks into cards under 600px. */
+.services-page-handoff {
+  max-width: 1180px;
+  margin: 0 auto 60px;
+  padding: 0 32px;
+}
+
+.services-page-handoff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.services-page-handoff-table th,
+.services-page-handoff-table td {
+  padding: 14px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line, rgba(128, 128, 128, 0.3));
+}
+
+.services-page-handoff-table thead th {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.services-page-handoff-table tbody th {
+  font-weight: 600;
+}
+
+.services-page-handoff-note {
+  margin-top: 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 600px) {
+  .services-page-handoff {
+    padding: 0 20px;
+  }
+
+  .services-page-handoff-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .services-page-handoff-table,
+  .services-page-handoff-table tbody,
+  .services-page-handoff-table tr,
+  .services-page-handoff-table th,
+  .services-page-handoff-table td {
+    display: block;
+  }
+
+  .services-page-handoff-table tr {
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    border: 1px solid var(--line, rgba(128, 128, 128, 0.3));
+    border-radius: 10px;
+  }
+
+  .services-page-handoff-table th,
+  .services-page-handoff-table td {
+    padding: 4px 0;
+    border-bottom: 0;
+  }
+
+  .services-page-handoff-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .services-page-handoff-table td::before {
+    content: attr(data-label);
+    color: var(--ink-soft);
+  }
+}

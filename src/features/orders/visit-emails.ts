@@ -1,7 +1,7 @@
 // What the customer is told when the owner moves their visit or books their
 // Return. Plain and warm, in the house style of the booking confirmation
-// (submit-order.ts): the customer's words are Local Drop-Off, collect and
-// drop off, never internal statuses or "pickup".
+// (submit-order.ts): the customer's words are Pickup & Return, collect and
+// drop off, never internal statuses or "pickup" other than that label.
 
 import type { EmailMessage } from "@/features/notifications/notification-service";
 import { SHOP_TIMEZONE } from "./calendar-date";

@@ -54,7 +54,7 @@ function newOrder(overrides: Partial<NewOrderInput> = {}): NewOrderInput {
       },
       date: "2026-10-03",
       slot: "4:30 PM – 5:00 PM",
-      accessNotes: null,
+      accessNotes: "Gate code 1234",
     },
     rush: true,
     estimate: Money.fromCents(8500),
@@ -93,7 +93,13 @@ describe("getOrderDetail", () => {
 
   it("gathers the customer, pair, payment and totals", async () => {
     const deps = setup();
-    const { order } = await deps.orders.create(newOrder());
+    const { order } = await deps.orders.create(
+      newOrder({
+        handoffFee: Money.fromCents(1000),
+        handoffZone: "QUEENS_BROOKLYN",
+        fulfillment: { method: "PICKUP", address: { line1: "12 Elm St", line2: "Apt 4", city: "Brooklyn", state: "NY", zip: "11201" }, date: "2026-10-03", slot: "4:30 PM – 5:00 PM", accessNotes: "Gate code 1234" },
+      }),
+    );
 
     const detail = (await getOrderDetail(deps, ADMIN, order.id))!;
 
@@ -110,12 +116,16 @@ describe("getOrderDetail", () => {
         fulfillment: "Pickup & Return",
         schedule: { date: "2026-10-03", slot: "4:30 PM – 5:00 PM" },
         address: ["12 Elm St", "Apt 4", "Brooklyn, NY 11201"],
+        zone: "Queens / Brooklyn",
+        accessNotes: "Gate code 1234",
+        meetupSpot: null,
       },
       payment: {
         deposit: { method: "ZELLE", status: "PENDING" },
         estimateIsMinimum: false,
       },
     });
+    expect(detail.payment.handoffFee).toEqual({ label: "Pickup & Return fee", amount: Money.fromCents(1000), free: false });
     expect(detail.payment.estimate.format()).toBe("$85");
     expect(detail.payment.depositDue.format()).toBe("$42.50");
     expect(detail.payment.rush?.format()).toBe("$20");
@@ -139,7 +149,9 @@ describe("getOrderDetail", () => {
     const { order } = await deps.orders.create(newOrder({ fulfillment: { method: "MEETUP", date: "2026-10-03", slot: "4:30 PM – 5:00 PM" }, collection: null }));
     const detail = (await getOrderDetail(deps, ADMIN, order.id))!;
     expect(detail.customer).toMatchObject({ fulfillment: "Local Meetup", schedule: { date: "2026-10-03", slot: "4:30 PM – 5:00 PM" }, address: [] });
-    expect(detail.edit).toMatchObject({ line1: "", city: "", state: "", zip: "" });
+    expect(detail.edit).toMatchObject({ line1: "", city: "", state: "", zip: "", meetupSpot: "90-15 Queens Blvd, Elmhurst, NY 11373" });
+    expect(detail.customer).toMatchObject({ zone: null, accessNotes: null, meetupSpot: "90-15 Queens Blvd, Elmhurst, NY 11373" });
+    expect(detail.payment.handoffFee).toEqual({ label: "Local Meetup fee", amount: Money.zero(), free: false });
   });
 
   it("shows the quote per pair and a quoted total once any pair is quoted", async () => {
@@ -195,9 +207,11 @@ describe("getOrderDetail", () => {
 
     expect(detail.customer).toMatchObject({
       fulfillment: "Mail-In",
+      zone: null,
       schedule: null,
       address: ["1 Main St", "Austin, TX 73301"],
     });
+    expect(detail.payment.handoffFee).toEqual({ label: "Return shipping", amount: Money.zero(), free: true });
     expect(detail.bundleName).toBe("The Fresh Three");
     expect(detail.pairs.flatMap((pair) => pair.services.map((service) => service.price))).toEqual([null, "$15", null, "$15", null, "$15"]);
   });

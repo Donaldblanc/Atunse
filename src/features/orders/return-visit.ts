@@ -13,7 +13,7 @@ export type ReturnVisitState =
   | { kind: "unavailable"; reason: "mail-in" | "nothing-ready" };
 
 /**
- * CONTEXT.md: an Appointment is a Collection or Return for a Local Drop-Off
+ * CONTEXT.md: an Appointment is a Collection or Return for a Pickup & Return
  * or Local Meetup Order (the pair comes back the way it came); Mail-In Orders ship, so they never get one. A Return makes sense
  * once a pair is Ready for Drop-Off/Shipping. A CANCELLED Return doesn't
  * count as booked: it is bookable again (the repository reuses the row).

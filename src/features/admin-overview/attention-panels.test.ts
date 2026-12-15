@@ -118,7 +118,7 @@ describe("getReadyToReturn", () => {
     ]);
   });
 
-  it("offers a return visit for Local Drop-Off, and shows it once booked", async () => {
+  it("offers a return visit for Pickup & Return, and shows it once booked", async () => {
     const orders = new InMemoryOrderRepository();
     const local = await book(
       orders,

@@ -27,6 +27,8 @@ const CONTACT_INPUTS = [
   { name: "zip", label: "Zip", inputMode: "numeric", maxLength: 10 },
 ] as const;
 
+const ADDRESS_INPUTS = new Set<string>(["line1", "line2", "city", "state", "zip"]);
+
 /**
  * Edit Order: the customer's contact and address, then one fieldset per
  * pair, saved by one server action. Cancel and a successful save both go
@@ -81,10 +83,18 @@ export function OrderEditForm({
       <fieldset className="ov-card od-card oe-set">
         <legend className="ov-card-title">Contact &amp; address</legend>
         <p className="od-muted oe-hint">
-          Where DJ collects and returns a Local Drop-Off pair, or the return address for a Mail-In. The email is only this order&apos;s contact copy; the customer&apos;s sign-in email doesn&apos;t change.
+          {values.meetupSpot
+            ? "A Local Meetup has no customer address. "
+            : "Where DJ collects and returns a Pickup & Return pair, or the return address for a Mail-In. "}
+          The email is only this order&apos;s contact copy; the customer&apos;s sign-in email doesn&apos;t change.
         </p>
         <div className="oe-grid">
-          {CONTACT_INPUTS.map((input) => (
+          {values.meetupSpot && (
+            <p className="oe-meetup-spot od-muted">
+              Meetup spot: {values.meetupSpot}
+            </p>
+          )}
+          {CONTACT_INPUTS.filter((input) => !values.meetupSpot || !ADDRESS_INPUTS.has(input.name)).map((input) => (
             <Field key={input.name} name={input.name} label={input.label} error={errors[input.name]} span={"span" in input ? input.span : undefined}>
               <input {...bind(input.name, input.name, input.maxLength)} type={"type" in input ? input.type : "text"} inputMode={"inputMode" in input ? input.inputMode : undefined} required={!("optional" in input)} />
             </Field>

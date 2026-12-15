@@ -42,7 +42,7 @@ describe("returnVisitState", () => {
     ({ fulfillment: local, items: [{ status: "READY_FOR_PICKUP_SHIPPING" }], appointments: [], ...over }) as unknown as Pick<Order, "fulfillment" | "items" | "appointments">;
   const appt = (status: "SCHEDULED" | "COMPLETED" | "CANCELLED") => ({ id: "a", kind: "RETURN", status, startsAt: NOW, endsAt: NOW, notes: null }) as const;
 
-  it("is bookable for Local Drop-Off with a ready pair and no live Return", () => {
+  it("is bookable for Pickup & Return with a ready pair and no live Return", () => {
     expect(returnVisitState(order())).toEqual({ kind: "bookable" });
     expect(returnVisitState(order({ appointments: [appt("CANCELLED")] }))).toEqual({ kind: "bookable" });
   });

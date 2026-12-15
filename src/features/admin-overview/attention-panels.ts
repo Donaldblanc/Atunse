@@ -58,7 +58,7 @@ export interface ReadyToReturnRow {
   pairsReady: number;
   fulfillment: string;
   bookedOn: string;
-  /** Local Drop-Off only: can DJ's Return be booked now, is it booked (with when), or n/a (Mail-In ships). */
+  /** Pickup & Return only: can DJ's Return be booked now, is it booked (with when), or n/a (Mail-In ships). */
   returnVisit: ReturnVisitSummary;
 }
 

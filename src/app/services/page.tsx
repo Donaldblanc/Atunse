@@ -9,6 +9,10 @@ import { BookRestorationCta } from "@/features/landing/book-restoration-cta";
 import { ArrowIcon } from "@/features/landing/arrow-icon";
 import { addOnServices, BUNDLE_OXIDATION_NOTE, findService, formatFromPrice, formatPrice, formatServicePrice, isBundleAvailable, isSeasonalBundle, suedeFeeNote, type Catalog, type CatalogBundle, type CatalogService } from "@/features/orders/service-catalog";
 import { loadCatalog } from "@/features/services/site-catalog";
+import { loadSiteSettings } from "@/features/settings/site-settings";
+import { bundleIncludesFreePickup, FREE_HANDOFF_THRESHOLD_CENTS, FREE_NYC_PICKUP_PERK } from "@/features/orders/handoff-fees";
+import { pickupShippingRows } from "@/features/landing/pickup-shipping";
+import { Money } from "@/shared/money/money";
 
 export const metadata = pageMetadata({
   title: "Services & Pricing — Atunṣe",
@@ -106,11 +110,13 @@ function listedBundles(catalog: Catalog, now: Date): CatalogBundle[] {
 export const revalidate = 3600;
 
 export default async function ServicesPage() {
-  const catalog = await loadCatalog();
+  const [catalog, settings] = await Promise.all([loadCatalog(), loadSiteSettings()]);
   const CLEANING_PLANS = cleaningPlans(catalog);
   const RESTORATION_SERVICES = restorationServices(catalog);
   const ADD_ONS = addOnServices(catalog).filter((service) => service.active);
   const BUNDLES = listedBundles(catalog, new Date());
+  const HANDOFF_ROWS = pickupShippingRows(settings);
+  const threshold = Money.fromCents(FREE_HANDOFF_THRESHOLD_CENTS).format();
   return (
     <div className="landing" id="landing-root">
       <SiteNav active="services" />
@@ -262,7 +268,7 @@ export default async function ServicesPage() {
                 {bundle.valueLine && <p className="services-page-price-note">{bundle.valueLine}</p>}
                 {bundle.tagline && <p className="services-page-desc services-page-bundle-tagline">{bundle.tagline}</p>}
                 <div className="services-page-checklist">
-                  {bundle.perks.map((perk) => (
+                  {[...bundle.perks, ...(bundleIncludesFreePickup(bundle.priceCents, settings.allowLocalDropOff) ? [FREE_NYC_PICKUP_PERK] : [])].map((perk) => (
                     <div className="services-page-check-item" key={perk}>
                       <Check className="services-page-check-icon" size={16} aria-hidden="true" />
                       {perk}
@@ -277,6 +283,39 @@ export default async function ServicesPage() {
             ))}
           </div>
           <p className="services-page-bundle-note">{BUNDLE_OXIDATION_NOTE} Add-ons like Lace Replacement can be added in the next step.</p>
+        </>
+      )}
+
+      {HANDOFF_ROWS.length > 0 && (
+        <>
+          <div className="services-page-section-head" id="pickup-shipping">
+            <p className="landing-eyebrow">PICKUP &amp; SHIPPING</p>
+            <h2>Getting your pair to us and back.</h2>
+            <p>Choose a Local Meetup, Pickup &amp; Return, or Mail-In when you book.</p>
+          </div>
+          <div className="services-page-handoff">
+            <table className="services-page-handoff-table">
+              <thead>
+                <tr>
+                  <th scope="col">Option</th>
+                  <th scope="col">Fee</th>
+                  <th scope="col">Orders {threshold}+</th>
+                </tr>
+              </thead>
+              <tbody>
+                {HANDOFF_ROWS.map((row) => (
+                  <tr key={row.label}>
+                    <th scope="row">{row.label}</th>
+                    <td data-label="Fee">{row.fee}</td>
+                    <td data-label={`Orders ${threshold}+`}>{row.atThreshold}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="services-page-handoff-note">
+              Pickup &amp; Return is offered in NY, NJ and CT; everywhere else, choose Mail-In. Order total means services and add-ons, before the fee.
+            </p>
+          </div>
         </>
       )}
 

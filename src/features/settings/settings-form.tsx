@@ -97,7 +97,7 @@ export function SettingsForm({ business, hours, idempotencyKey }: { business: Bu
 
       <section id="operating-hours" className="ov-card st-card">
         <h2 className="ov-card-title">Operating Hours</h2>
-        <p className="st-hint">These hours decide which collection times customers can book for Local Drop-Off. A closed day has none. Mail-In isn&apos;t limited by them.</p>
+        <p className="st-hint">These hours decide which collection times customers can book for Pickup & Return. A closed day has none. Mail-In isn&apos;t limited by them.</p>
         <div className="st-hours-grid">
           {hours.map((row, index) => {
             const hv = hoursValues[index];
@@ -130,7 +130,7 @@ export function SettingsForm({ business, hours, idempotencyKey }: { business: Bu
         </p>
         <label className="st-toggle">
           <input type="checkbox" name="allowLocalDropOff" checked={values.allowLocalDropOff} onChange={(event) => setValues({ ...values, allowLocalDropOff: event.target.checked })} />
-          Allow Local Drop-Off bookings
+          Allow Pickup & Return bookings
         </label>
         <label className="st-toggle">
           <input type="checkbox" name="allowLocalMeetup" checked={values.allowLocalMeetup} onChange={(event) => setValues({ ...values, allowLocalMeetup: event.target.checked })} />

@@ -64,7 +64,7 @@ export interface RecentOrder {
   totalIsMinimum: boolean;
 }
 
-/** A Local Drop-Off visit scheduled for today: DJ collecting a pair, or dropping it back off. */
+/** A Pickup & Return visit scheduled for today: DJ collecting a pair, or dropping it back off. */
 export interface ScheduledVisit {
   /** The Appointment, for the `?visit=` link to its Schedule Item dialog. */
   appointmentId: string;

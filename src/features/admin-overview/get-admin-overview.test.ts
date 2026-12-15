@@ -62,7 +62,7 @@ function deps() {
   return { orders, catalog: { load: async () => DEFAULT_CATALOG }, photoUrl: async (key: string) => `https://photos.test/${key}`, now: () => NOW };
 }
 
-/** A Local Drop-Off booking collected at `slot` on `date`. */
+/** A Pickup & Return booking collected at `slot` on `date`. */
 function collection(date: string, slot: string, contactName: string): NewOrderInput {
   return {
     ...order(3000),

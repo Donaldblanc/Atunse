@@ -5,7 +5,7 @@
 // after the database write succeeds and never on an idempotent replay.
 //
 // House style follows submit-order.ts's booking confirmation: plain and
-// warm, "Local Drop-Off" / "Mail-In" (never "pickup"), never a status code.
+// warm, "Pickup & Return" / "Local Meetup" / "Mail-In" (the word "pickup" only as that label), never a status code.
 // Each function takes the Order as it is AFTER the change, so "every pair
 // is cancelled" and "quoted so far" read the new state.
 
@@ -110,7 +110,7 @@ export function readyEmail(order: Order, item: Item): StatusEmail {
     `Hi ${order.contactName},`,
     single ? `Good news: your sneakers from booking ${reference} are finished and ready to come back to you.` : `Good news: ${name} from booking ${reference} is finished and ready to come back to you.`,
     fulfillment.method === "PICKUP"
-      ? `Local Drop-Off: DJ will bring ${single ? "them" : "it"} back to ${placeLine}. We'll be in touch to settle a time.`
+      ? `Pickup & Return: DJ will bring ${single ? "them" : "it"} back to ${placeLine}. We'll be in touch to settle a time.`
       : fulfillment.method === "MEETUP"
         ? `Local Meetup: ${single ? "they're" : "it's"} ready for you to collect from DJ at ${placeLine}. We'll be in touch to settle a time.`
         : `Mail-In: ${single ? "they're" : "it's"} ready to ship back to ${placeLine}, and we'll send ${single ? "them" : "it"} on shortly.`,

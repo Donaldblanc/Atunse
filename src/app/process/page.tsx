@@ -11,7 +11,7 @@ import { PROCESS_HERO_IMAGE, PROCESS_STEPS } from "@/features/landing/process";
 export const metadata = pageMetadata({
   title: "Our Process — Atunṣe",
   description:
-    "How a restoration works, step by step: book, hand over your pair by Local Drop-Off or Mail-In, we clean and restore it, and you get it back fresh.",
+    "How a restoration works, step by step: book, hand over your pair by Local Meetup, Pickup & Return or Mail-In, we clean and restore it, and you get it back fresh.",
   path: "/process",
 });
 
@@ -37,7 +37,7 @@ export default function ProcessPage() {
             </h1>
             <p className="process-lede">
               A simple, seamless process to get your sneakers looking their best. Book online, choose a
-              Local Drop-Off or mail in your pair, and let our experts handle the rest.
+              Local Meetup, Pickup &amp; Return or Mail-In for your pair, and let our experts handle the rest.
             </p>
           </div>
         </section>

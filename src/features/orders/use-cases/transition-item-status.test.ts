@@ -214,7 +214,7 @@ describe("transitionItemStatus: what plain Update Status may do, and who is told
     expect(await move()).toBeNull();
     expect(notifications.sent).toHaveLength(1);
     expect(notifications.sent[0]).toMatchObject({ to: "customer@example.com" });
-    expect(notifications.sent[0]!.body).toContain("Local Drop-Off");
+    expect(notifications.sent[0]!.body).toContain("Pickup & Return");
   });
 
   it("emails a cancellation, and keeps quiet at internal steps", async () => {

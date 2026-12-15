@@ -27,7 +27,7 @@ function detail(overrides: Partial<OrderDetail> = {}): OrderDetail {
     reference: "ATU-1001",
     bookedAt: new Date("2026-10-01T12:00:00Z"),
     status: "REQUEST_SUBMITTED",
-    customer: { name: "Jordan Smith", email: "jordan@example.com", phone: "(212) 555-0142", born: null, fulfillment: "Local Drop-Off", schedule: null, address: [] },
+    customer: { name: "Jordan Smith", email: "jordan@example.com", phone: "(212) 555-0142", born: null, fulfillment: "Pickup & Return", schedule: null, address: [], zone: null, accessNotes: null, meetupSpot: null },
     bundleName: null,
     bundlePrice: null,
     pairs: [],
@@ -37,6 +37,7 @@ function detail(overrides: Partial<OrderDetail> = {}): OrderDetail {
       balance: null,
       balanceOwed: null,
       estimate: Money.fromCents(8500),
+      handoffFee: { label: "Pickup & Return fee", amount: Money.fromCents(1000), free: false },
       estimateIsMinimum: false,
       depositDue: Money.fromCents(4250),
       rush: null,
@@ -44,7 +45,7 @@ function detail(overrides: Partial<OrderDetail> = {}): OrderDetail {
     },
     notes: [],
     returnVisit: { kind: "none" },
-    edit: { updatedAt: new Date().toISOString(), contactName: "", contactEmail: "", contactPhone: "", line1: "", line2: "", city: "", state: "", zip: "", pairs: [] },
+    edit: { updatedAt: new Date().toISOString(), contactName: "", contactEmail: "", contactPhone: "", meetupSpot: null, line1: "", line2: "", city: "", state: "", zip: "", pairs: [] },
     ...overrides,
   };
 }

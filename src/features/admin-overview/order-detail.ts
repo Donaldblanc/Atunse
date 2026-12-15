@@ -23,6 +23,7 @@ import {
 } from "@/features/orders/domain";
 import type { OrderNote, OrderRepository, StatusChange } from "@/features/orders/repositories/order-repository";
 import { addOnsCents, findBundle, findService, itemRequiresQuote, quoteCheck, RUSH_FEE_CENTS, formatPrice, suedeFeeCents, type Catalog, type CatalogSource } from "@/features/orders/service-catalog";
+import { MEETUP_LOCATION, PICKUP_ZONE_LABELS, isPickupZone } from "@/features/orders/handoff-fees";
 import { Money } from "@/shared/money/money";
 import { PAIR_DETAIL_FIELDS, type PairDetailField } from "@/features/orders/order-details";
 import { quotedTotal } from "@/features/orders/status-emails";
@@ -92,10 +93,16 @@ export interface OrderDetail {
     /** "Mar 1990" (month precision, from the 18+ check); null on Orders from before it. */
     born: string | null;
     fulfillment: string;
-    /** The booked collection (Local Drop-Off, Local Meetup) or the preferred ship date (Mail-In); null if none. */
+    /** The booked collection (Pickup & Return, Local Meetup) or the preferred ship date (Mail-In); null if none. */
     schedule: { date: CalendarDate; slot: string | null } | null;
     /** Empty for a Local Meetup (no customer address). */
     address: string[];
+    /** The fee zone a Pickup & Return was priced in, in plain words ("Queens / Brooklyn"); null otherwise. */
+    zone: string | null;
+    /** "Gate code, doorman..." for a Pickup & Return; null if none. */
+    accessNotes: string | null;
+    /** The fixed Local Meetup spot as one line, for a Meetup; null otherwise. */
+    meetupSpot: string | null;
   };
   bundleName: string | null;
   /** The Bundle's one fixed price as the Order stored it: live pairs' estimates less their Add-ons; null for an Order without a Bundle. */
@@ -110,6 +117,8 @@ export interface OrderDetail {
     balance: (Pick<Payment, "method" | "status" | "amount" | "receivedAt"> & { id: string }) | null;
     /** What a Balance would be, when one should exist but doesn't (the Order was ready before Balances were recorded); else null. */
     balanceOwed: Money | null;
+    /** The Handoff Fee as its own line: "Pickup & Return fee" / "Return shipping" / "Local Meetup fee", its amount, and whether a waiver made it free. */
+    handoffFee: { label: string; amount: Money; free: boolean };
     estimate: Money;
     estimateIsMinimum: boolean;
     depositDue: Money;
@@ -118,7 +127,7 @@ export interface OrderDetail {
     quoted: { total: Money; complete: boolean; pairs: number; of: number } | null;
   };
   notes: OrderNote[];
-  /** Local Drop-Off's Return visit: bookable, booked (when), or none. */
+  /** Pickup & Return's Return visit: bookable, booked (when), or none. */
   returnVisit: ReturnVisitSummary;
   /** What Edit Order's form starts from: the stored values, and the Order's updatedAt for its optimistic check. */
   edit: OrderEditValues;
@@ -130,6 +139,8 @@ export interface OrderEditValues {
   contactName: string;
   contactEmail: string;
   contactPhone: string;
+  /** The fixed Meetup spot, one line, for a Local Meetup Order (no address to edit); null otherwise. */
+  meetupSpot: string | null;
   line1: string;
   line2: string;
   city: string;
@@ -182,6 +193,9 @@ export async function getOrderDetail(deps: OrderDetailDeps, actingUser: ActingUs
       born: formatBirthMonthYear(order.birthMonth, order.birthYear),
       fulfillment: FULFILLMENT_LABELS[fulfillment.method],
       schedule,
+      zone: fulfillment.method === "PICKUP" && isPickupZone(order.handoffZone) ? PICKUP_ZONE_LABELS[order.handoffZone] : null,
+      accessNotes: fulfillment.method === "PICKUP" ? fulfillment.accessNotes : null,
+      meetupSpot: fulfillment.method === "MEETUP" ? meetupSpotLine() : null,
       address: address ? [address.line1, address.line2, `${address.city}, ${address.state} ${address.zip}`].filter((line): line is string => Boolean(line)) : [],
     },
     bundleName: bundle?.name ?? order.bundleId,
@@ -209,6 +223,7 @@ export async function getOrderDetail(deps: OrderDetailDeps, actingUser: ActingUs
         : null,
       balance: balance ? { id: balance.id, method: balance.method, status: balance.status, amount: balance.amount, receivedAt: balance.receivedAt } : null,
       balanceOwed: missingBalance(order),
+      handoffFee: handoffFeeLine(order),
       estimate: live.length > 0 ? liveEstimate(order) : order.estimate,
       estimateIsMinimum: order.estimateIsMinimum,
       depositDue: order.deposit,
@@ -222,6 +237,7 @@ export async function getOrderDetail(deps: OrderDetailDeps, actingUser: ActingUs
       contactName: order.contactName,
       contactEmail: order.contactEmail,
       contactPhone: order.contactPhone,
+      meetupSpot: fulfillment.method === "MEETUP" ? meetupSpotLine() : null,
       line1: address?.line1 ?? "",
       line2: address?.line2 ?? "",
       city: address?.city ?? "",
@@ -234,6 +250,17 @@ export async function getOrderDetail(deps: OrderDetailDeps, actingUser: ActingUs
       })),
     },
   };
+}
+
+function meetupSpotLine(): string {
+  return `${MEETUP_LOCATION.line1}, ${MEETUP_LOCATION.city}, ${MEETUP_LOCATION.state} ${MEETUP_LOCATION.zip}`;
+}
+
+/** The fee's own line in the price breakdown. A zero fee on Pickup & Return or Mail-In is the free-over-$100 waiver (ADR-0018). */
+function handoffFeeLine(order: Order): OrderDetail["payment"]["handoffFee"] {
+  const { method } = order.fulfillment;
+  const label = method === "MEETUP" ? "Local Meetup fee" : method === "MAIL_IN" ? "Return shipping" : "Pickup & Return fee";
+  return { label, amount: order.handoffFee, free: method !== "MEETUP" && order.handoffFee.cents === 0 };
 }
 
 /** The amount of the Balance the Order is missing, per planBalance, or null when none is missing. */

@@ -144,6 +144,12 @@ export function VisitDialog({
               <dt>Location</dt>
               <dd>{visit.customer.address}</dd>
             </div>
+            {visit.customer.accessNotes && (
+              <div>
+                <dt>Access notes</dt>
+                <dd>{visit.customer.accessNotes}</dd>
+              </div>
+            )}
             <div>
               <dt>Notes</dt>
               <dd>{visit.notes ?? <span className="ov-cell-sub">No notes</span>}</dd>

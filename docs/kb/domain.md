@@ -32,17 +32,17 @@ Order-level actions (`OrderAuditEntry`, keyed by order): `ORDER_CONTACT_EDITED` 
 ## Code names vs. what customers read
 | Code | Say this to customers and in UI copy |
 |---|---|
-| `PICKUP` (Fulfillment Method), `pickupDate`, `pickupSlot` | **Local Drop-Off**: DJ collects from the customer's address and drops it back off |
+| `PICKUP` (Fulfillment Method), `pickupDate`, `pickupSlot` | **Pickup & Return**: DJ collects from the customer's address and drops it back off |
 | `MEETUP` | **Local Meetup**: the customer meets DJ at his fixed spot (no address, no fee); uses `pickupDate`/`pickupSlot` |
 | `MAIL_IN` | **Mail-In** |
 | `READY_FOR_PICKUP_SHIPPING` | **Ready for Drop-Off/Shipping** (lists: "Ready to Return") |
 | Appointment `COLLECTION` / `RETURN` | Collection / Return visit |
 
-Customers see "Pickup & Return", "Local Meetup" and "Mail-In" ("Local Drop-Off" is retired; leftover strings are renamed in the next PR). Write "pickup" in customer copy only as "Pickup & Return" or the handoff-fee phrases (`copy-rules.test.ts` enforces this).
+Customers see "Pickup & Return", "Local Meetup" and "Mail-In" ("Local Drop-Off" is retired and the copy test fails on it). Write "pickup" in customer copy only as "Pickup & Return" or the handoff-fee phrases (`copy-rules.test.ts` enforces this).
 
 ## Money
 - Integer cents only (`src/shared/money`). The Deposit is 50% of the estimate (Rush and the Handoff Fee included), taken at booking as a PENDING Payment.
-- Handoff Fee (ADR-0018, `orders/handoff-fees.ts`): an Order-level charge like Rush, recomputed by `submitOrder` from the address zone and the pairs' subtotal (never the client's figure). Local Drop-Off $10/$15/$25 by zone, Mail-In $15, Meetup free; waived at $100+ (not Outside NYC pickup). "110" ZIPs are Nassau, not Queens. Stored in `Order.handoffFeeCents`/`handoffZone`.
+- Handoff Fee (ADR-0018, `orders/handoff-fees.ts`): an Order-level charge like Rush, recomputed by `submitOrder` from the address zone and the pairs' subtotal (never the client's figure). Pickup & Return $10/$15/$25 by zone, Mail-In $15, Meetup free; waived at $100+ (not Outside NYC pickup). "110" ZIPs are Nassau, not Queens. Stored in `Order.handoffFeeCents`/`handoffZone`.
 - Zelle and Cash are confirmed by the owner (Mark Paid, ADR-0002).
 - Balance = quoted total (Rush and the Handoff Fee included, `quotedTotal` in `domain.ts`) − Deposit. It is a PENDING `BALANCE` Payment, created in the transition that readies the last live pair (key `balance:<orderId>`, `planBalance`), recomputed on a cancelled pair, FAILED if the Order is cancelled. It has no schema status for "cancelled", so FAILED stands in.
 - `confirmPayment(paymentId, method)` marks a Deposit or Balance received (Zelle or Cash, the owner may change the method).

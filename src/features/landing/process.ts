@@ -3,8 +3,8 @@ import type { GalleryImage } from "./gallery";
 
 // The /process page: how an Order gets from booking back onto the
 // customer's feet. The photos are cropped from the approved design
-// (public/images/landing/README.txt). A pair comes in by Local Drop-Off
-// (DJ collects it, NY/NJ/CT) or Mail-In only (CONTEXT.md), and the copy
+// (public/images/landing/README.txt). A pair comes in by Local Meetup,
+// Pickup & Return (DJ collects it, NY/NJ/CT) or Mail-In only (CONTEXT.md), and the copy
 // has to say so.
 
 export const PROCESS_HERO_IMAGE: GalleryImage = {
@@ -28,8 +28,8 @@ export const PROCESS_STEPS: ProcessStep[] = [
   },
   {
     icon: Truck,
-    title: "Local Drop-Off or Mail In",
-    description: "Book a Local Drop-Off and DJ collects your pair from your address, or ship it to us.",
+    title: "Meetup, Pickup & Return or Mail-In",
+    description: "Meet DJ locally, book a Pickup & Return and DJ collects your pair from your address, or ship it to us.",
     image: { key: "process-step-pickup.jpg", alt: "An Atunṣe shoe box ready to send" },
   },
   {

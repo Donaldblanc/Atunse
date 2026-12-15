@@ -5,7 +5,7 @@ import { overviewHref, type OverviewSelection } from "./overview-range";
 
 
 /**
- * Today's Local Drop-Off visits as a timeline: collections and returns, from
+ * Today's Pickup & Return visits as a timeline: collections and returns, from
  * the Calendar's Appointments. Each opens its Schedule Item dialog
  * (`?visit=`), keeping the page's range.
  */

@@ -34,7 +34,7 @@ export interface BookReturnVisitResult {
 }
 
 /**
- * The owner books DJ's Return visit for a Local Drop-Off Order that has a
+ * The owner books DJ's Return visit for a Pickup & Return Order that has a
  * pair ready to go back (returnVisitState). Creates the RETURN Appointment,
  * SCHEDULED, and emails the customer the time. Admin-only (ADR-0012).
  *

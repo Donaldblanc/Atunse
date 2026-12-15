@@ -94,6 +94,15 @@ describe("getScheduledVisit", () => {
     expect(visit!.order.estimate.cents).toBe(4000);
   });
 
+  it("carries a Pickup & Return visit's access notes, and none for a Meetup", async () => {
+    const d = setup();
+    const base = booking();
+    const pickup = await d.orders.create({ ...base, fulfillment: { ...(base.fulfillment as Extract<NewOrderInput["fulfillment"], { method: "PICKUP" }>), accessNotes: "Gate code 1234" } });
+    expect((await getScheduledVisit(d, ADMIN, pickup.order.appointments[0]!.id))!.customer.accessNotes).toBe("Gate code 1234");
+    const meetup = await d.orders.create({ ...booking(), fulfillment: { method: "MEETUP", date: "2026-09-26", slot: "6:00 PM – 6:30 PM" } });
+    expect((await getScheduledVisit(d, ADMIN, meetup.order.appointments[0]!.id))!.customer.accessNotes).toBeNull();
+  });
+
   it("shows the Local Meetup spot as a Meetup visit's location", async () => {
     const d = setup();
     const { order } = await d.orders.create({ ...booking(), fulfillment: { method: "MEETUP", date: "2026-09-26", slot: "6:00 PM – 6:30 PM" } });

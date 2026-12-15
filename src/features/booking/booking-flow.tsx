@@ -412,7 +412,7 @@ function BookingFlowContent({ cancelEmail }: { cancelEmail: string | null }) {
         <div className="booking-page-summary-feature">
           <Truck size={18} aria-hidden="true" />
           <span>
-            <strong>Local Drop-Off or mail in</strong>
+            <strong>Meet up, get picked up or mail in</strong>
             Convenient options at scheduling.
           </span>
         </div>
