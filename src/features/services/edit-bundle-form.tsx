@@ -33,6 +33,21 @@ export function EditBundleForm({ bundle, closeHref }: { bundle: BundleRecord; cl
           <input id="sv-bundle-price" name="priceDollars" type="number" min="0" step="0.01" defaultValue={(bundle.priceCents / 100).toString()} required className="sv-input" />
         </label>
 
+        <label className="sv-field" htmlFor="sv-bundle-tag">
+          <span className="sv-label">Badge (optional)</span>
+          <input id="sv-bundle-tag" name="tag" type="text" defaultValue={bundle.tag ?? ""} maxLength={20} placeholder="BEST VALUE" className="sv-input" />
+        </label>
+
+        <label className="sv-field" htmlFor="sv-bundle-tagline">
+          <span className="sv-label">Tagline (optional)</span>
+          <input id="sv-bundle-tagline" name="tagline" type="text" defaultValue={bundle.tagline ?? ""} maxLength={120} className="sv-input" />
+        </label>
+
+        <label className="sv-field" htmlFor="sv-bundle-value">
+          <span className="sv-label">Value line (optional)</span>
+          <input id="sv-bundle-value" name="valueLine" type="text" defaultValue={bundle.valueLine ?? ""} maxLength={120} placeholder="Worth $150–180 · Save up to $45" className="sv-input" />
+        </label>
+
         <label className="sv-field" htmlFor="sv-bundle-perks">
           <span className="sv-label">Perks (one per line)</span>
           <textarea id="sv-bundle-perks" name="perks" defaultValue={bundle.perks.join("\n")} rows={4} className="sv-textarea" />

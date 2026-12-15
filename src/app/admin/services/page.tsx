@@ -230,6 +230,12 @@ function BundlesTable({ bundles, closeHref }: { bundles: BundleRecord[]; closeHr
                 <tr key={bundle.id}>
                   <td className="ov-cell-main">
                     {bundle.name}
+                    {bundle.tag && (
+                      <>
+                        {" "}
+                        <span className="sv-pill">{bundle.tag}</span>
+                      </>
+                    )}
                     {promotionLabel(bundle.endsAt) && (
                       <>
                         {" "}

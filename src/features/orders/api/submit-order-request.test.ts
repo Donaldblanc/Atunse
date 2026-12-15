@@ -74,8 +74,8 @@ describe("parseSubmitOrderRequest", () => {
 
   it("parses a three-pair Bundle", () => {
     const pair = { ...body.items[0], serviceIds: [] };
-    const result = parseSubmitOrderRequest({ ...body, bundleId: "revival", items: [pair, pair, pair] }, null);
-    expect(result.ok && result.value).toMatchObject({ bundleId: "revival", items: { length: 3 } });
+    const result = parseSubmitOrderRequest({ ...body, bundleId: "fresh-three", items: [pair, pair, pair] }, null);
+    expect(result.ok && result.value).toMatchObject({ bundleId: "fresh-three", items: { length: 3 } });
   });
 
   it("rejects no pairs, or more pairs than a Bundle holds", () => {

@@ -4,7 +4,7 @@
 import type { ActingUser } from "@/features/accounts/authz";
 import { requireRole } from "@/features/accounts/authz";
 import { BundleIdTakenError, type BundleRecord, type CatalogRepository } from "../repositories/catalog-repository";
-import { CatalogValidationError, NOTES_MAX, SERVICE_NAME_MAX, validateMoney } from "./update-catalog-item";
+import { BUNDLE_TAG_MAX, CatalogValidationError, NOTES_MAX, optionalLine, SERVICE_NAME_MAX, TAGLINE_MAX, validateMoney } from "./update-catalog-item";
 
 export interface CreateBundleDeps {
   catalog: Pick<CatalogRepository, "getBundle" | "createBundle" | "listBundles">;
@@ -14,6 +14,9 @@ export interface CreateBundleInput {
   name: string;
   priceCents: number;
   perks: string[];
+  tagline?: string | null;
+  valueLine?: string | null;
+  tag?: string | null;
   internalNotes?: string | null;
 }
 
@@ -35,6 +38,10 @@ export async function createBundle(deps: CreateBundleDeps, actingUser: ActingUse
   const internalNotes = input.internalNotes?.trim() || null;
   if (internalNotes && internalNotes.length > NOTES_MAX) throw new CatalogValidationError(`Notes must be at most ${NOTES_MAX} characters.`);
 
+  const tagline = optionalLine(input.tagline, TAGLINE_MAX, "Tagline");
+  const valueLine = optionalLine(input.valueLine, TAGLINE_MAX, "Value line");
+  const tag = optionalLine(input.tag, BUNDLE_TAG_MAX, "Tag");
+
   const id = slugify(name);
   if (!id) throw new CatalogValidationError("Bundle name must contain at least one letter or number.");
   if (await deps.catalog.getBundle(id)) throw new BundleIdTakenError(id);
@@ -47,6 +54,9 @@ export async function createBundle(deps: CreateBundleDeps, actingUser: ActingUse
     name,
     priceCents: input.priceCents,
     perks: input.perks.map((perk) => perk.trim()).filter(Boolean),
+    tagline,
+    valueLine,
+    tag,
     internalNotes,
     position,
   });

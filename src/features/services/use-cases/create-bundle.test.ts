@@ -23,6 +23,13 @@ describe("createBundle", () => {
     expect(bundle.active).toBe(true);
   });
 
+  it("stores the optional badge, tagline and value line, trimmed", async () => {
+    const catalog = new InMemoryCatalogRepository();
+    const bundle = await createBundle({ catalog }, ADMIN, { name: "Tagged", priceCents: 1000, perks: [], tag: " SEASONAL ", tagline: "Short.", valueLine: "" });
+    expect([bundle.tag, bundle.tagline, bundle.valueLine]).toEqual(["SEASONAL", "Short.", null]);
+    await expect(createBundle({ catalog }, ADMIN, { name: "Long Tag", priceCents: 1000, perks: [], tag: "X".repeat(21) })).rejects.toThrow(CatalogValidationError);
+  });
+
   it("refuses a duplicate id", async () => {
     const catalog = new InMemoryCatalogRepository();
     catalog.bundles.set("revival", makeBundle({ id: "revival" }));

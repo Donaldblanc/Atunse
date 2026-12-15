@@ -134,6 +134,9 @@ export async function updateBundleAction(_previous: CatalogFormState, formData: 
       name: text(formData, "name"),
       priceCents: dollarsToCents(formData, "priceDollars"),
       perks,
+      tagline: text(formData, "tagline"),
+      valueLine: text(formData, "valueLine"),
+      tag: text(formData, "tag"),
       active: formData.get("active") === "on",
       endsAt: endsAt.value,
       internalNotes: text(formData, "internalNotes") || null,
@@ -182,6 +185,9 @@ export async function createBundleAction(_previous: CatalogFormState, formData: 
       name: text(formData, "name"),
       priceCents: dollarsToCents(formData, "priceDollars"),
       perks: text(formData, "perks").split("\n"),
+      tagline: text(formData, "tagline"),
+      valueLine: text(formData, "valueLine"),
+      tag: text(formData, "tag"),
     });
   } catch (err) {
     if (err instanceof CatalogValidationError) return { error: err.message };

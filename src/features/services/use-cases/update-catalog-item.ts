@@ -21,6 +21,15 @@ import {
 export const SERVICE_NAME_MAX = 100;
 export const DESCRIPTION_MAX = 500;
 export const NOTES_MAX = 500;
+export const TAGLINE_MAX = 120;
+export const BUNDLE_TAG_MAX = 20;
+
+/** An optional one-line bundle display field: trimmed, empty = null, over `max` refused. */
+export function optionalLine(value: string | null | undefined, max: number, label: string): string | null {
+  const trimmed = value?.trim() || null;
+  if (trimmed && trimmed.length > max) throw new CatalogValidationError(`${label} must be at most ${max} characters.`);
+  return trimmed;
+}
 export const SERVICE_CATEGORIES: ServiceCategory[] = ["CLEANING", "RESTORATION", "CUSTOM_WORK", "ADDITIONAL"];
 
 export class CatalogValidationError extends Error {
@@ -87,6 +96,9 @@ export interface UpdateBundleInput {
   name: string;
   priceCents: number;
   perks: string[];
+  tagline?: string | null;
+  valueLine?: string | null;
+  tag?: string | null;
   active: boolean;
   /** The promotion's last instant (exclusive); null clears it. */
   endsAt: Date | null;
@@ -104,7 +116,11 @@ export async function updateBundle(deps: CatalogWriteDeps, actingUser: ActingUse
   const internalNotes = input.internalNotes?.trim() || null;
   if (internalNotes && internalNotes.length > NOTES_MAX) throw new CatalogValidationError(`Notes must be at most ${NOTES_MAX} characters.`);
 
-  const patch: BundleUpdate = { name, priceCents: input.priceCents, perks, active: input.active, endsAt: input.endsAt, internalNotes };
+  const tagline = optionalLine(input.tagline, TAGLINE_MAX, "Tagline");
+  const valueLine = optionalLine(input.valueLine, TAGLINE_MAX, "Value line");
+  const tag = optionalLine(input.tag, BUNDLE_TAG_MAX, "Tag");
+
+  const patch: BundleUpdate = { name, priceCents: input.priceCents, perks, tagline, valueLine, tag, active: input.active, endsAt: input.endsAt, internalNotes };
   const updated = await deps.catalog.updateBundle(input.bundleId, patch, input.expectedUpdatedAt);
   if (!updated) throw new BundleNotFoundError(input.bundleId);
   return updated;

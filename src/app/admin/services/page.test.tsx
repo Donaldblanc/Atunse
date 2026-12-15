@@ -81,7 +81,7 @@ describe("AdminServicesPage", () => {
   });
 
   it("badges a bundle that has a promotion end date", async () => {
-    const bundle = { id: "fall-boots", name: "Fall Boots", priceCents: 9000, perks: [], pairServiceIds: ["premium"], endsAt: new Date("2026-12-22T05:00:00Z"), internalNotes: null, active: true, position: 0, images: [], createdAt: new Date(), updatedAt: new Date() };
+    const bundle = { id: "fall-boots", name: "Fall Boots", priceCents: 9000, perks: [], tagline: null, valueLine: null, tag: null, pairServiceIds: ["premium"], endsAt: new Date("2026-12-22T05:00:00Z"), internalNotes: null, active: true, position: 0, images: [], createdAt: new Date(), updatedAt: new Date() };
     catalog.bundles.set("fall-boots", bundle);
     catalog.bundles.set("plain", { ...bundle, id: "plain", name: "Plain Pack", position: 1, endsAt: null });
     const html = renderToStaticMarkup(await AdminServicesPage({ searchParams: Promise.resolve({ tab: "bundles" }) }));

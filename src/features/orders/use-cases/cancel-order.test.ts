@@ -41,7 +41,7 @@ describe("cancelOrder", () => {
     const order = await submitOrder(
       bookingDeps({ orders }),
       { accountId: null, role: "GUEST" },
-      validBookingInput({ bundleId: "revival", items: [0, 1, 2].map((photo) => validPair({ serviceIds: [] }, photo)) }),
+      validBookingInput({ bundleId: "fresh-three", items: [0, 1, 2].map((photo) => validPair({ serviceIds: [] }, photo)) }),
     );
     expect(order.items).toHaveLength(3);
     const deps = { orders, notifications, catalog: { load: async () => DEFAULT_CATALOG } };
