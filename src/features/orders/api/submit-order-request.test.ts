@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { fulfillmentAddress } from "../domain";
 import { parseSubmitOrderRequest } from "./submit-order-request";
 
 const body = {
@@ -24,7 +25,7 @@ describe("parseSubmitOrderRequest", () => {
     expect(result.value.submissionKey).toBe(key);
     expect(result.value.items[0]!.notes).toBeNull();
     expect(result.value.bundleId).toBeNull();
-    expect(result.value.fulfillment.address.line2).toBeNull();
+    expect(fulfillmentAddress(result.value.fulfillment)!.line2).toBeNull();
   });
 
   it("parses a mail-in booking without a preferred date", () => {
@@ -33,6 +34,22 @@ describe("parseSubmitOrderRequest", () => {
       null,
     );
     expect(result.ok && result.value.fulfillment).toMatchObject({ method: "MAIL_IN", preferredDate: null });
+  });
+
+  it("parses a Local Meetup booking: no address, and no fee taken from the client", () => {
+    const result = parseSubmitOrderRequest(
+      { ...body, handoffFeeCents: 0, fulfillment: { method: "MEETUP", date: "2026-10-03", slot: "4:30 PM – 5:00 PM", handoffFeeCents: 0 } },
+      null,
+    );
+    expect(result.ok && result.value.fulfillment).toEqual({ method: "MEETUP", date: "2026-10-03", slot: "4:30 PM – 5:00 PM" });
+    expect(result.ok && result.value).not.toHaveProperty("handoffFeeCents");
+  });
+
+  it("parses a pickup's access notes, null when absent", () => {
+    const noted = parseSubmitOrderRequest({ ...body, fulfillment: { ...body.fulfillment, accessNotes: "Gate code 1234" } }, null);
+    expect(noted.ok && noted.value.fulfillment).toMatchObject({ method: "PICKUP", accessNotes: "Gate code 1234" });
+    const bare = parseSubmitOrderRequest(body, null);
+    expect(bare.ok && bare.value.fulfillment).toMatchObject({ method: "PICKUP", accessNotes: null });
   });
 
   it("rejects a fulfillment method that doesn't exist (there is no drop-off)", () => {

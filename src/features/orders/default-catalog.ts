@@ -93,10 +93,11 @@ export const DEFAULT_CATALOG: Catalog = {
   ],
 };
 
-/** Settings as it was seeded (every weekday 8 AM - 10 PM, both Fulfillment Methods on), for tests. */
+/** Settings as it was seeded (every weekday 8 AM - 10 PM, every Fulfillment Method on), for tests. */
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   hours: Array.from({ length: 7 }, (_, weekday) => ({ weekday, isOpen: true, opensAt: 8 * 60, closesAt: 22 * 60 })),
   allowLocalDropOff: true,
+  allowLocalMeetup: true,
   allowMailIn: true,
   businessName: "Atunṣe",
   email: null,

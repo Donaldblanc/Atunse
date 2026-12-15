@@ -5,14 +5,14 @@ import { InMemoryOrderRepository } from "../repositories/in-memory-order-reposit
 import { OrderNotFoundError } from "../repositories/order-repository";
 import { createBalance } from "./create-balance";
 import { submitOrder } from "./submit-order";
-import { bookingDeps, validBookingInput } from "./test-fixtures";
+import { bookingDeps, MEETUP_FULFILLMENT, validBookingInput } from "./test-fixtures";
 
 const admin = { accountId: "acc_admin", role: "ADMIN" as const };
 
 /** An Order that was ready before Balances were recorded: Ready and quoted, but with no Balance row. */
 async function legacyReadyOrder() {
   const orders = new InMemoryOrderRepository();
-  const order = await submitOrder(bookingDeps({ orders }), { accountId: null, role: "GUEST" }, validBookingInput());
+  const order = await submitOrder(bookingDeps({ orders }), { accountId: null, role: "GUEST" }, validBookingInput({ fulfillment: MEETUP_FULFILLMENT }));
   const stored = orders.orders.get(order.id)!;
   stored.items[0]!.status = "READY_FOR_PICKUP_SHIPPING";
   stored.items[0]!.price = Money.fromCents(20000);

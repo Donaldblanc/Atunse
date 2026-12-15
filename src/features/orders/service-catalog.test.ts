@@ -13,6 +13,7 @@ import {
   serviceNotes,
   estimateItem,
   estimateOrder,
+  itemsSubtotal,
   InvalidServiceSelectionError,
   isBundleAvailable,
   isSeasonalBundle,
@@ -114,13 +115,30 @@ describe("estimateBundleItems", () => {
 describe("estimateOrder", () => {
   it("adds Rush once per Order and takes a 50% Deposit", () => {
     const item = estimateItem(C, { serviceIds: ["standard"], material: "Leather" });
-    const result = estimateOrder({ items: [item], rush: true });
+    const result = estimateOrder({ items: [item], rush: true, handoffFeeCents: 0 });
     expect(result.estimate.cents).toBe(3000 + RUSH_FEE_CENTS);
     expect(result.deposit.cents).toBe(2500);
   });
 
+  it("adds the Handoff Fee like Rush: inside the estimate, so inside the 50% Deposit", () => {
+    const item = estimateItem(C, { serviceIds: ["standard"], material: "Leather" });
+    const withFee = estimateOrder({ items: [item], rush: false, handoffFeeCents: 1000 });
+    expect(withFee.estimate.cents).toBe(4000);
+    expect(withFee.deposit.cents).toBe(2000);
+    const both = estimateOrder({ items: [item], rush: true, handoffFeeCents: 1500 });
+    expect(both.estimate.cents).toBe(3000 + RUSH_FEE_CENTS + 1500);
+    expect(both.deposit.cents).toBe(Math.floor((3000 + RUSH_FEE_CENTS + 1500) / 2));
+    // A waived or Meetup fee is zero.
+    expect(estimateOrder({ items: [item], rush: false, handoffFeeCents: 0 }).estimate.cents).toBe(3000);
+  });
+
+  it("measures the subtotal before Rush and the fee", () => {
+    const item = estimateItem(C, { serviceIds: ["standard"], material: "Leather" });
+    expect(itemsSubtotal([item, item]).cents).toBe(6000);
+  });
+
   it("rounds the Deposit down to the cent", () => {
-    const result = estimateOrder({ items: [{ estimate: Money.fromCents(2525), isMinimum: true }], rush: false });
+    const result = estimateOrder({ items: [{ estimate: Money.fromCents(2525), isMinimum: true }], rush: false, handoffFeeCents: 0 });
     expect(result.deposit.cents).toBe(1262);
     expect(result.isMinimum).toBe(true);
   });

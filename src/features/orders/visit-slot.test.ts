@@ -47,6 +47,11 @@ describe("returnVisitState", () => {
     expect(returnVisitState(order({ appointments: [appt("CANCELLED")] }))).toEqual({ kind: "bookable" });
   });
 
+  it("is bookable for a Local Meetup too: the pair comes back the way it came (ADR-0018)", () => {
+    const meetup = { method: "MEETUP", date: "2026-10-03", slot: "4:30 PM – 5:00 PM" } as const;
+    expect(returnVisitState(order({ fulfillment: meetup }))).toEqual({ kind: "bookable" });
+  });
+
   it("is booked once a SCHEDULED or COMPLETED Return exists", () => {
     expect(returnVisitState(order({ appointments: [appt("SCHEDULED")] })).kind).toBe("booked");
     expect(returnVisitState(order({ appointments: [appt("COMPLETED")] })).kind).toBe("booked");

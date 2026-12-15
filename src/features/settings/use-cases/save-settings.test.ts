@@ -25,6 +25,7 @@ const VALID: RawSettings = {
   timeZone: "America/New_York",
   currency: "usd",
   allowLocalDropOff: true,
+  allowLocalMeetup: true,
   allowMailIn: true,
   hours: rawHours(),
 };
@@ -38,6 +39,13 @@ describe("cleanSettings", () => {
       expect(result.input.tagline).toBeNull();
       expect(result.input.hours.find((h) => h.weekday === 1)).toEqual({ weekday: 1, isOpen: true, opensAt: 480, closesAt: 1080 });
     }
+  });
+
+  it("carries the Local Meetup switch through", () => {
+    const off = cleanSettings({ ...VALID, allowLocalMeetup: false });
+    expect(off.ok && off.input.allowLocalMeetup).toBe(false);
+    const on = cleanSettings(VALID);
+    expect(on.ok && on.input.allowLocalMeetup).toBe(true);
   });
 
   it("rejects a blank business name", () => {

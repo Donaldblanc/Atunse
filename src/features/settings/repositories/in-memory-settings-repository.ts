@@ -43,6 +43,7 @@ export class InMemorySettingsRepository implements SettingsRepository {
       currency: input.currency,
       logoKey: input.logoKey === undefined ? current.logoKey : input.logoKey,
       allowLocalDropOff: input.allowLocalDropOff,
+      allowLocalMeetup: input.allowLocalMeetup,
       allowMailIn: input.allowMailIn,
     };
     for (const row of input.hours) this.hours.set(row.weekday, row);

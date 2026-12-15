@@ -33,7 +33,10 @@ const submitOrderBody = z.object({
   // Month and year of birth for the 18+ check; submitOrder enforces the rule.
   contact: z.object({ name: text(120), email: text(254), phone: text(30), birthMonth: z.number().int().min(1).max(12), birthYear: z.number().int() }),
   fulfillment: z.discriminatedUnion("method", [
-    z.object({ method: z.literal("PICKUP"), address, date: calendarDate, slot: text(40) }),
+    // accessNotes is capped at 500 by submitOrder (friendlier message); the cap here only bounds the body.
+    z.object({ method: z.literal("PICKUP"), address, date: calendarDate, slot: text(40), accessNotes: optionalText(2000) }),
+    // ADR-0018: no address; the shop's meetup spot is fixed. Any handoff fee a client sends is dropped here: submitOrder computes it.
+    z.object({ method: z.literal("MEETUP"), date: calendarDate, slot: text(40) }),
     z.object({ method: z.literal("MAIL_IN"), address, preferredDate: calendarDate.nullish().transform((v) => v ?? null) }),
   ]),
   rush: z.boolean(),
@@ -91,6 +94,7 @@ export function toSubmitOrderResponse(order: Order, paymentInstructions: Payment
       estimateCents: order.estimate.cents,
       estimateIsMinimum: order.estimateIsMinimum,
       depositCents: order.deposit.cents,
+      handoffFeeCents: order.handoffFee.cents,
       pairCount: order.items.length,
       /** The Bundle's name, or null for a single pair. */
       bundleName: order.bundleId === null ? null : bundleName(catalog, order.bundleId),

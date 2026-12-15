@@ -9,6 +9,7 @@ import type { OperatingHoursRow, SettingsRepository } from "../repositories/sett
 export interface SiteSettings {
   hours: OperatingHoursRow[];
   allowLocalDropOff: boolean;
+  allowLocalMeetup: boolean;
   allowMailIn: boolean;
   businessName: string;
   email: string | null;
@@ -30,6 +31,7 @@ export async function getSiteSettings(deps: { settings: Pick<SettingsRepository,
   return {
     hours,
     allowLocalDropOff: business.allowLocalDropOff,
+    allowLocalMeetup: business.allowLocalMeetup,
     allowMailIn: business.allowMailIn,
     businessName: business.businessName,
     email: business.email,

@@ -102,6 +102,10 @@ export interface NewOrderInput {
   terms: Omit<TermsAcceptance, "acceptedAt">;
   fulfillment: Fulfillment;
   rush: boolean;
+  /** ADR-0018: the Handoff Fee, already inside `estimate` and `deposit` like Rush; zero (or absent: tests, imports) for a Meetup or a waived fee. */
+  handoffFee?: Money;
+  /** The Pickup fee zone it was priced in; null or absent for Meetup and Mail-In. */
+  handoffZone?: string | null;
   estimate: Money;
   estimateIsMinimum: boolean;
   deposit: Money;
@@ -110,7 +114,7 @@ export interface NewOrderInput {
    * none is due. submitOrder decides; repositories just store it.
    */
   depositPayment: { method: PaymentMethod; amount: Money } | null;
-  /** Local Drop-Off's COLLECTION Appointment, from its booked slot; null for Mail-In. */
+  /** The COLLECTION Appointment of a Local Drop-Off or Local Meetup, from its booked slot; null for Mail-In. */
   collection: { startsAt: Date; endsAt: Date } | null;
   submissionKey: string | null;
   submissionFingerprint: string | null;

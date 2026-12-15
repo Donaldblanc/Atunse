@@ -8,7 +8,7 @@
 // customer; the Account's email is their sign-in identity (ADR-0014) and is
 // never touched by this.
 
-import type { Address, Item, Order } from "./domain";
+import { fulfillmentAddress, type Address, type Item, type Order } from "./domain";
 
 export const PAIR_DETAIL_FIELDS = ["brand", "model", "size", "colorway", "material", "condition", "description"] as const;
 export type PairDetailField = (typeof PAIR_DETAIL_FIELDS)[number];
@@ -23,7 +23,8 @@ export const PAIR_DETAIL_MAX: Record<PairDetailField, number> = { brand: 80, mod
 
 export interface OrderDetailsInput {
   contact: { name: string; email: string; phone: string };
-  address: Address;
+  /** Null for a Local Meetup Order: it has no address to edit. */
+  address: Address | null;
   /** Pairs to update, by Item id; a pair left out is untouched. Empty text is already null. */
   pairs: ({ itemId: string } & Record<PairDetailField, string | null>)[];
 }
@@ -40,8 +41,11 @@ export function diffOrderDetails(order: Order, input: OrderDetailsInput): OrderD
   if (order.contactName !== input.contact.name) contact.push("contactName");
   if (order.contactEmail !== input.contact.email) contact.push("contactEmail");
   if (order.contactPhone !== input.contact.phone) contact.push("contactPhone");
-  for (const field of ADDRESS_FIELDS) {
-    if (order.fulfillment.address[field] !== input.address[field]) contact.push(`address.${field}`);
+  const stored = fulfillmentAddress(order.fulfillment);
+  if (stored && input.address) {
+    for (const field of ADDRESS_FIELDS) {
+      if (stored[field] !== input.address[field]) contact.push(`address.${field}`);
+    }
   }
 
   const pairs = input.pairs.flatMap((pair) => {

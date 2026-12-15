@@ -55,6 +55,7 @@ const input: SaveSettingsInput = {
   timeZone: "America/New_York",
   currency: "USD",
   allowLocalDropOff: true,
+  allowLocalMeetup: false, // not the default (true), so the round trip proves the column is written
   allowMailIn: false,
   hours: defaultOperatingHours().map((row) => (row.weekday === 1 ? { ...row, isOpen: true, opensAt: 540, closesAt: 1080 } : row)),
 };
@@ -69,7 +70,7 @@ describe("PrismaSettingsRepository (integration)", () => {
     await repo.saveSettings(input);
 
     const business = await repo.getBusinessSettings();
-    expect(business).toMatchObject({ businessName: input.businessName, city: "Brooklyn", allowMailIn: false, logoKey: null });
+    expect(business).toMatchObject({ businessName: input.businessName, city: "Brooklyn", allowLocalMeetup: false, allowMailIn: false, logoKey: null });
 
     const hours = await repo.getOperatingHours();
     expect(hours.find((row) => row.weekday === 1)).toEqual({ weekday: 1, isOpen: true, opensAt: 540, closesAt: 1080 });
@@ -132,6 +133,7 @@ describe("PrismaSettingsRepository (integration)", () => {
       timeZone: "America/New_York",
       currency: "USD",
       allowLocalDropOff: true,
+      allowLocalMeetup: true,
       allowMailIn: true,
       // Monday open; every other day closed with blank (disabled-input) times.
       hours: defaultOperatingHours().map((row) =>

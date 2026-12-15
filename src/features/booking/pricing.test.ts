@@ -117,7 +117,7 @@ describe("client total vs server estimate", () => {
       for (const rush of [false, true]) {
         const client = computeMultiServicePricing(main.map((id) => pricedLineForService(C, id)), material, rush, addOnLines(C, [addOns]));
         const item = estimateItem(C, { serviceIds: [...main, ...addOns], material: material === "" ? null : (material as (typeof MATERIALS)[number]) });
-        const server = estimateOrder({ items: [item], rush });
+        const server = estimateOrder({ items: [item], rush, handoffFeeCents: 0 });
         expect(client.totalCents).toBe(server.estimate.cents);
         expect(client.isMinimum).toBe(server.isMinimum);
         expect(client.price.endsWith("+")).toBe(server.isMinimum);
@@ -133,7 +133,7 @@ describe("client Bundle total vs server estimate", () => {
     for (const rush of [false, true]) {
       for (const addOnIdsByPair of [[[], [], []], perPair]) {
         const client = computeMultiServicePricing([pricedLineForBundle(bundle)], "", rush, addOnLines(C, addOnIdsByPair));
-        const server = estimateOrder({ items: estimateBundleItems(C, bundle.id, addOnIdsByPair), rush });
+        const server = estimateOrder({ items: estimateBundleItems(C, bundle.id, addOnIdsByPair), rush, handoffFeeCents: 0 });
         expect(client.totalCents).toBe(server.estimate.cents);
         expect(client.isMinimum).toBe(server.isMinimum);
       }
@@ -165,7 +165,7 @@ describe("a Suede fee the owner set", () => {
     const lines = ["standard", "painting"].map((id) => pricedLineForService(catalog, id));
     const client = computeMultiServicePricing(lines, "Suede", false);
     expect(client.priceNote).toBe("Includes +$25 Suede fee");
-    const server = estimateOrder({ items: [estimateItem(catalog, { serviceIds: ["standard", "painting"], material: "Suede" })], rush: false });
+    const server = estimateOrder({ items: [estimateItem(catalog, { serviceIds: ["standard", "painting"], material: "Suede" })], rush: false, handoffFeeCents: 0 });
     expect(client.totalCents).toBe(server.estimate.cents);
     expect(client.totalCents).toBe(3000 + 4000 + 2500);
   });

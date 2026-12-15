@@ -54,6 +54,7 @@ function newOrder(overrides: Partial<NewOrderInput> = {}): NewOrderInput {
       },
       date: "2026-10-03",
       slot: "4:30 PM – 5:00 PM",
+      accessNotes: null,
     },
     rush: true,
     estimate: Money.fromCents(8500),
@@ -131,6 +132,14 @@ describe("getOrderDetail", () => {
         nextStatuses: expect.arrayContaining(["UNDER_REVIEW", "CANCELLED"]),
       }),
     ]);
+  });
+
+  it("shows a Local Meetup's date and slot and no address", async () => {
+    const deps = setup();
+    const { order } = await deps.orders.create(newOrder({ fulfillment: { method: "MEETUP", date: "2026-10-03", slot: "4:30 PM – 5:00 PM" }, collection: null }));
+    const detail = (await getOrderDetail(deps, ADMIN, order.id))!;
+    expect(detail.customer).toMatchObject({ fulfillment: "Local Meetup", schedule: { date: "2026-10-03", slot: "4:30 PM – 5:00 PM" }, address: [] });
+    expect(detail.edit).toMatchObject({ line1: "", city: "", state: "", zip: "" });
   });
 
   it("shows the quote per pair and a quoted total once any pair is quoted", async () => {

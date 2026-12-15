@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { fulfillmentAddress } from "./domain";
 import { submissionFingerprint } from "./submission-fingerprint";
 import { validBookingInput } from "./use-cases/test-fixtures";
 
@@ -15,7 +16,7 @@ describe("submissionFingerprint", () => {
     const base = submissionFingerprint(validBookingInput());
     expect(submissionFingerprint(validBookingInput({ rush: true }))).not.toBe(base);
     const moved = validBookingInput();
-    moved.fulfillment = { ...moved.fulfillment, address: { ...moved.fulfillment.address, line1: "9 Other St" } };
+    moved.fulfillment = { ...moved.fulfillment, address: { ...fulfillmentAddress(moved.fulfillment)!, line1: "9 Other St" } } as typeof moved.fulfillment;
     expect(submissionFingerprint(moved)).not.toBe(base);
   });
 

@@ -22,9 +22,10 @@ function formatClock(minutes: number) {
 }
 
 /**
- * Notice a same-day pickup needs: a slot is bookable only if it starts at
- * least this long after now, in New York time, so the shop can see the
- * booking and plan the route (#75).
+ * Retired by ADR-0018: collections (Local Drop-Off and Local Meetup) can't
+ * be booked for today at all, the earliest day is tomorrow, so no same-day
+ * notice is needed. Still exported for the booking UI's note until PR 4
+ * reworks that step.
  */
 export const PICKUP_LEAD_MINUTES = 2 * 60;
 
@@ -89,17 +90,14 @@ export function collectionTimes(date: CalendarDate, slot: string): { startsAt: D
 }
 
 /**
- * The slots a customer can still book on `date`, at instant `now`. The
- * shop's (New York's) clock decides, on client and server alike: none for
- * a past date, all for a future one, and on today only those starting at
- * least PICKUP_LEAD_MINUTES from now.
+ * The slots a customer can book on `date`, at instant `now`, for a Local
+ * Drop-Off or a Local Meetup. The shop's (New York's) clock decides, on
+ * client and server alike: the earliest day is tomorrow (ADR-0018), so none
+ * for today or a past date, and all of that weekday's slots after that.
  */
 export function availablePickupSlots(date: CalendarDate, now: Date, hours: OperatingHoursRow[]): string[] {
-  const clock = shopClock(now);
-  if (date < clock.date) return [];
-  const slots = slotsFor(date, hours);
-  if (date > clock.date) return slots.map((slot) => slot.label);
-  return slots.filter((slot) => slot.startMinutes >= clock.minutes + PICKUP_LEAD_MINUTES).map((slot) => slot.label);
+  if (date <= shopClock(now).date) return [];
+  return slotsFor(date, hours).map((slot) => slot.label);
 }
 
 /**
@@ -119,12 +117,12 @@ export function adminVisitSlots(date: CalendarDate, now: Date, hours: OperatingH
 }
 
 /**
- * Whether a calendar day can be picked: from the shop's today onward, and
- * for Pickup only while that day still has a bookable slot. Mail-In days
- * aren't limited by the operating hours.
+ * Whether a calendar day can be picked: for Pickup and Meetup from tomorrow
+ * onward while that day has a slot, for Mail-In from the shop's today. Mail-In
+ * days aren't limited by the operating hours.
  */
-export function isBookableDay(date: CalendarDate, method: "PICKUP" | "MAIL_IN", now: Date, hours: OperatingHoursRow[]): boolean {
-  if (method === "PICKUP") return availablePickupSlots(date, now, hours).length > 0;
+export function isBookableDay(date: CalendarDate, method: "PICKUP" | "MEETUP" | "MAIL_IN", now: Date, hours: OperatingHoursRow[]): boolean {
+  if (method !== "MAIL_IN") return availablePickupSlots(date, now, hours).length > 0;
   return date >= shopClock(now).date;
 }
 

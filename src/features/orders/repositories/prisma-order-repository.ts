@@ -2,7 +2,7 @@ import { Prisma, type PrismaClient } from "@prisma/client";
 import { Money } from "@/shared/money/money";
 import { calendarDateFromUtcMidnight, calendarDateToUtcMidnight } from "../calendar-date";
 import { DETAILS_EDITED, diffOrderDetails, isNoop, ORDER_CONTACT_EDITED, ORDER_NOTE_ADDED, ORDER_RESCHEDULED, type OrderDetailsInput } from "../order-details";
-import { AUTO_APPROVED_SET_PRICE, balanceKey, COLLECTION_COMPLETED, completionHold, MANUAL_PAYMENT_CONFIRMED, orderNumber, paymentReceivedNotification, planBalance, planVisitMoves, RETURN_COMPLETED, type Appointment, type AuditEntry, CalendarDate, Fulfillment, Item, ItemStatus, Order, Payment, PaymentMethod, TermsAcceptance } from "../domain";
+import { AUTO_APPROVED_SET_PRICE, balanceKey, COLLECTION_COMPLETED, completionHold, MANUAL_PAYMENT_CONFIRMED, orderNumber, paymentReceivedNotification, planBalance, planVisitMoves, RETURN_COMPLETED, type Appointment, type AuditEntry, CalendarDate, Fulfillment, fulfillmentAddress, Item, ItemStatus, Order, Payment, PaymentMethod, TermsAcceptance } from "../domain";
 import {
   EmailTakenError,
   ItemNotFoundError,
@@ -76,20 +76,18 @@ function toDomainItem(row: ItemRow): Item {
 }
 
 function toDomainFulfillment(row: OrderRow): Fulfillment {
+  const date = row.pickupDate ? calendarDateFromUtcMidnight(row.pickupDate) : "";
+  if (row.fulfillmentMethod === "MEETUP") return { method: "MEETUP", date, slot: row.pickupSlot ?? "" };
+  // Only a Meetup is stored without an address; the columns are nullable for it alone.
   const address = {
-    line1: row.addressLine1,
+    line1: row.addressLine1 ?? "",
     line2: row.addressLine2,
-    city: row.city,
-    state: row.state,
-    zip: row.zip,
+    city: row.city ?? "",
+    state: row.state ?? "",
+    zip: row.zip ?? "",
   };
   if (row.fulfillmentMethod === "PICKUP") {
-    return {
-      method: "PICKUP",
-      address,
-      date: row.pickupDate ? calendarDateFromUtcMidnight(row.pickupDate) : "",
-      slot: row.pickupSlot ?? "",
-    };
+    return { method: "PICKUP", address, date, slot: row.pickupSlot ?? "", accessNotes: row.accessNotes };
   }
   return { method: "MAIL_IN", address, preferredDate: row.mailInDate ? calendarDateFromUtcMidnight(row.mailInDate) : null };
 }
@@ -141,6 +139,9 @@ function toDomainOrder(row: OrderRow): Order {
     estimate: Money.fromCents(row.estimateCents),
     estimateIsMinimum: row.estimateIsMinimum,
     deposit: Money.fromCents(row.depositCents),
+    handoffFee: Money.fromCents(row.handoffFeeCents),
+    handoffZone: row.handoffZone,
+    accessNotes: row.accessNotes,
     dropOffFee: Money.fromCents(row.dropOffFeeCents),
     tax: Money.fromCents(row.taxCents),
     confirmationEmailSentAt: row.confirmationEmailSentAt,
@@ -208,6 +209,7 @@ export class PrismaOrderRepository implements OrderRepository {
   // role, photo key) settle races inside that single transaction.
   private async insert(input: NewOrderInput): Promise<Order> {
     const { fulfillment, owner } = input;
+    const address = fulfillmentAddress(fulfillment);
     // One transaction: the Order and its admin alert commit together or not at all.
     return this.prisma.$transaction(async (tx) => {
       const row = await tx.order.create({
@@ -227,13 +229,16 @@ export class PrismaOrderRepository implements OrderRepository {
           termsSha256: input.terms.sha256,
           termsAcknowledgments: input.terms.acknowledgments,
           fulfillmentMethod: fulfillment.method,
-          addressLine1: fulfillment.address.line1,
-          addressLine2: fulfillment.address.line2,
-          city: fulfillment.address.city,
-          state: fulfillment.address.state,
-          zip: fulfillment.address.zip,
-          pickupDate: fulfillment.method === "PICKUP" ? calendarDateToUtcMidnight(fulfillment.date) : null,
-          pickupSlot: fulfillment.method === "PICKUP" ? fulfillment.slot : null,
+          addressLine1: address?.line1 ?? null,
+          addressLine2: address?.line2 ?? null,
+          city: address?.city ?? null,
+          state: address?.state ?? null,
+          zip: address?.zip ?? null,
+          pickupDate: fulfillment.method !== "MAIL_IN" ? calendarDateToUtcMidnight(fulfillment.date) : null,
+          pickupSlot: fulfillment.method !== "MAIL_IN" ? fulfillment.slot : null,
+          accessNotes: fulfillment.method === "PICKUP" ? fulfillment.accessNotes : null,
+          handoffFeeCents: input.handoffFee?.cents ?? 0,
+          handoffZone: input.handoffZone ?? null,
           mailInDate:
             fulfillment.method === "MAIL_IN" && fulfillment.preferredDate
               ? calendarDateToUtcMidnight(fulfillment.preferredDate)
@@ -713,11 +718,10 @@ export class PrismaOrderRepository implements OrderRepository {
           contactName: details.contact.name,
           contactEmail: details.contact.email,
           contactPhone: details.contact.phone,
-          addressLine1: details.address.line1,
-          addressLine2: details.address.line2,
-          city: details.address.city,
-          state: details.address.state,
-          zip: details.address.zip,
+          // A Meetup has no address: the columns stay null.
+          ...(details.address
+            ? { addressLine1: details.address.line1, addressLine2: details.address.line2, city: details.address.city, state: details.address.state, zip: details.address.zip }
+            : {}),
         },
       });
       if (count === 0) throw new OrderChangedError();

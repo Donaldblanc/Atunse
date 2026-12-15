@@ -222,11 +222,11 @@ describe("submitOrder", () => {
       input.items = [{ ...input.items[0]!, material: "Suede", serviceIds: ["standard", "oxidation"] }];
       const order = await submitOrder(bookingDeps(), guest, input);
 
-      // 30 standard + 25 oxidation + 10 suede = 65 per pair; + 20 rush = 85
+      // 30 standard + 25 oxidation + 10 suede = 65 per pair; + 20 rush + 15 Manhattan pickup & return (under $100) = 100
       expect(order.items[0]?.estimate.cents).toBe(6500);
-      expect(order.estimate.cents).toBe(8500);
+      expect(order.estimate.cents).toBe(10000);
       expect(order.estimateIsMinimum).toBe(true);
-      expect(order.deposit.cents).toBe(4250);
+      expect(order.deposit.cents).toBe(5000);
     });
 
     it("rejects invalid Service selections as a booking validation error", async () => {
@@ -240,8 +240,9 @@ describe("submitOrder", () => {
       input.items = [{ ...input.items[0]!, serviceIds: ["premium", "laces", "waterproofing"] }];
       const order = await submitOrder(bookingDeps(), guest, input);
       expect(order.items[0]!.serviceIds).toEqual(["premium", "laces", "waterproofing"]);
-      expect(order.estimate.cents).toBe(5000 + 1500 + 500);
-      expect(order.deposit.cents).toBe(3500);
+      // + 15 Manhattan pickup & return: the $70 subtotal is under $100
+      expect(order.estimate.cents).toBe(5000 + 1500 + 500 + 1500);
+      expect(order.deposit.cents).toBe(4250);
     });
 
     it("refuses Add-ons booked on their own", async () => {
@@ -314,12 +315,12 @@ describe("submitOrder", () => {
   describe("fulfillment", () => {
     it("rejects Pickup outside NY/NJ/CT", async () => {
       const input = validBookingInput({
-        fulfillment: { method: "PICKUP", address: mailInAddress, date: "2026-10-03", slot: "4:30 PM – 5:00 PM" },
+        fulfillment: { method: "PICKUP", address: mailInAddress, date: "2026-10-03", slot: "4:30 PM – 5:00 PM", accessNotes: null },
       });
       await expect(submitOrder(bookingDeps(), guest, input)).rejects.toThrow(/only available in NY, NJ and CT/);
     });
 
-    it("rejects a pickup date in the past (New York time) but accepts today", async () => {
+    it("rejects a pickup date in the past or today (New York time) but accepts tomorrow (ADR-0018)", async () => {
       const base = validBookingInput().fulfillment;
       if (base.method !== "PICKUP") throw new Error("fixture must be a pickup");
       await expect(
@@ -327,6 +328,9 @@ describe("submitOrder", () => {
       ).rejects.toThrow(BookingValidationError);
       await expect(
         submitOrder(bookingDeps(), guest, validBookingInput({ fulfillment: { ...base, date: "2026-10-01" } })),
+      ).rejects.toThrow("Choose a collection date from tomorrow onward.");
+      await expect(
+        submitOrder(bookingDeps(), guest, validBookingInput({ fulfillment: { ...base, date: "2026-10-02" } })),
       ).resolves.toBeDefined();
     });
 
@@ -341,26 +345,12 @@ describe("submitOrder", () => {
       ).rejects.toThrow(BookingValidationError);
     });
 
-    it("rejects a same-day pickup slot that has passed or is under 2 hours away (#75)", async () => {
+    it("judges 'tomorrow' by New York's clock: at 9:45 PM EDT a same-day slot is refused, tomorrow's is fine", async () => {
       const base = validBookingInput().fulfillment;
       if (base.method !== "PICKUP") throw new Error("fixture must be a pickup");
-      const at = (iso: string) => bookingDeps({ now: () => new Date(iso) });
-
-      // 9:45 PM EDT: today's 4:30 PM slot is long gone.
-      await expect(
-        submitOrder(at("2026-10-02T01:45:00Z"), guest, validBookingInput({ fulfillment: { ...base, date: "2026-10-01" } })),
-      ).rejects.toThrow(/no longer available/);
-      // 3:00 PM EDT: 4:30 PM is only 1.5 hours away, 5:00 PM is exactly 2.
-      await expect(
-        submitOrder(at("2026-10-01T19:00:00Z"), guest, validBookingInput({ fulfillment: { ...base, date: "2026-10-01" } })),
-      ).rejects.toThrow(/no longer available/);
-      await expect(
-        submitOrder(
-          at("2026-10-01T19:00:00Z"),
-          guest,
-          validBookingInput({ fulfillment: { ...base, date: "2026-10-01", slot: "5:00 PM – 5:30 PM" } }),
-        ),
-      ).resolves.toBeDefined();
+      const late = bookingDeps({ now: () => new Date("2026-10-02T01:45:00Z") }); // 9:45 PM EDT on Oct 1
+      await expect(submitOrder(late, guest, validBookingInput({ fulfillment: { ...base, date: "2026-10-01" } }))).rejects.toThrow(/from tomorrow onward/);
+      await expect(submitOrder(late, guest, validBookingInput({ fulfillment: { ...base, date: "2026-10-02" } }))).resolves.toBeDefined();
     });
 
     it("judges 'today' by New York's date, not the customer's (#75)", async () => {
@@ -443,7 +433,8 @@ describe("submitOrder", () => {
       expect(email.to).toBe("customer@example.com");
       expect(email.subject).toContain(orderNumber(order.number));
       expect(email.subject).toMatch(/ATU-\d{4}/);
-      expect(email.body).toContain("Deposit due: $15");
+      // A $30 Standard Clean + a $15 Manhattan pickup & return fee: $45 total, $22 deposit (rounded down).
+      expect(email.body).toContain("Deposit due: $22.50");
       expect(email.body).toContain("pay@restoredbydj.com");
     });
 
@@ -805,13 +796,13 @@ describe("submitOrder", () => {
 
     it("refuses a Fulfillment Method Settings has switched off", async () => {
       const noDropOff = withSettings((settings) => ({ ...settings, allowLocalDropOff: false }));
-      await expect(submitOrder(noDropOff, guest, validBookingInput())).rejects.toThrow("Local Drop-Off isn't available right now. Choose Mail-In instead.");
+      await expect(submitOrder(noDropOff, guest, validBookingInput())).rejects.toThrow("Local Drop-Off isn't available right now. Choose Local Meetup or Mail-In instead.");
       await expect(submitOrder(noDropOff, guest, validBookingInput({ fulfillment: mailIn }))).resolves.toBeDefined();
 
       const noMailIn = withSettings((settings) => ({ ...settings, allowMailIn: false }));
-      await expect(submitOrder(noMailIn, guest, validBookingInput({ fulfillment: mailIn }))).rejects.toThrow("Mail-In isn't available right now. Choose Local Drop-Off instead.");
+      await expect(submitOrder(noMailIn, guest, validBookingInput({ fulfillment: mailIn }))).rejects.toThrow("Mail-In isn't available right now. Choose Local Drop-Off or Local Meetup instead.");
 
-      const neither = withSettings((settings) => ({ ...settings, allowLocalDropOff: false, allowMailIn: false }));
+      const neither = withSettings((settings) => ({ ...settings, allowLocalDropOff: false, allowLocalMeetup: false, allowMailIn: false }));
       await expect(submitOrder(neither, guest, validBookingInput())).rejects.toThrow(FulfillmentMethodUnavailableError);
       await expect(submitOrder(neither, guest, validBookingInput({ fulfillment: mailIn }))).rejects.toThrow("We're not taking online bookings right now.");
     });
@@ -825,7 +816,7 @@ describe("submitOrder", () => {
       await expect(submitOrder(deps, guest, validBookingInput())).rejects.toThrow(SlotOutsideHoursError);
       await expect(submitOrder(deps, guest, validBookingInput())).rejects.toThrow("Choose a collection time from 9:00 AM – 4:00 PM.");
       const address = { line1: "123 Main St", line2: null, city: "New York", state: "NY", zip: "10001" };
-      const inside = validBookingInput({ fulfillment: { method: "PICKUP", address, date: "2026-10-03", slot: "9:00 AM – 9:30 AM" } });
+      const inside = validBookingInput({ fulfillment: { method: "PICKUP", address, date: "2026-10-03", slot: "9:00 AM – 9:30 AM", accessNotes: null } });
       await expect(submitOrder(deps, guest, inside)).resolves.toBeDefined();
     });
 
@@ -834,6 +825,172 @@ describe("submitOrder", () => {
       await expect(submitOrder(deps, guest, validBookingInput())).rejects.toThrow("We're closed for collections on that day. Choose another date.");
       const closedMailIn = validBookingInput({ fulfillment: { ...mailIn, preferredDate: "2026-10-03" } });
       await expect(submitOrder(deps, guest, closedMailIn)).resolves.toBeDefined();
+    });
+  });
+
+  describe("handoff methods and fees (ADR-0018)", () => {
+    const pickupAt = (state: string, zip: string, extra: { accessNotes?: string | null; date?: string } = {}) =>
+      ({
+        method: "PICKUP" as const,
+        address: { line1: "9 Court St", line2: null, city: "Somewhere", state, zip },
+        date: extra.date ?? "2026-10-03",
+        slot: "4:30 PM – 5:00 PM",
+        accessNotes: extra.accessNotes ?? null,
+      });
+    const meetup = (overrides: { date?: string; slot?: string } = {}) => ({ method: "MEETUP" as const, date: "2026-10-03", slot: "4:30 PM – 5:00 PM", ...overrides });
+    const mailIn = { method: "MAIL_IN" as const, address: mailInAddress, preferredDate: null };
+    // premium $50 + oxidation $25 + laces $15 = $90: under the free threshold.
+    const ninetyDollars = [validPair({ serviceIds: ["premium", "oxidation", "laces"] })];
+
+    it.each([
+      ["Queens", "NY", "11373", 1000, "QUEENS_BROOKLYN"],
+      ["Brooklyn", "NY", "11201", 1000, "QUEENS_BROOKLYN"],
+      ["Manhattan", "NY", "10001", 1500, "MANHATTAN_BRONX_SI"],
+      ["Staten Island", "NY", "10301", 1500, "MANHATTAN_BRONX_SI"],
+      ["Great Neck (Nassau, not Queens)", "NY", "11021", 2500, "OUTSIDE_NYC"],
+      ["New Jersey", "NJ", "07030", 2500, "OUTSIDE_NYC"],
+      ["Connecticut", "CT", "06830", 2500, "OUTSIDE_NYC"],
+    ])("prices a %s pickup under $100 at its zone fee, inside the estimate and Deposit", async (_label, state, zip, fee, zone) => {
+      const order = await submitOrder(bookingDeps(), guest, validBookingInput({ fulfillment: pickupAt(state, zip) }));
+      expect(order.handoffFee.cents).toBe(fee);
+      expect(order.handoffZone).toBe(zone);
+      expect(order.estimate.cents).toBe(3000 + fee);
+      expect(order.deposit.cents).toBe(Math.floor((3000 + fee) / 2));
+    });
+
+    it("waives a Queens/Brooklyn/Manhattan pickup fee at $100 of services and add-ons, but never one Outside NYC", async () => {
+      const bundle = (fulfillment: ReturnType<typeof pickupAt>) => validBundleInput("fresh-three", { fulfillment });
+      const queens = await submitOrder(bookingDeps(), guest, bundle(pickupAt("NY", "11373")));
+      expect(queens.handoffFee.cents).toBe(0);
+      expect(queens.handoffZone).toBe("QUEENS_BROOKLYN"); // the zone is kept even when the fee is waived
+      expect(queens.estimate.cents).toBe(13500);
+      const jersey = await submitOrder(bookingDeps(), guest, bundle(pickupAt("NJ", "07030")));
+      expect(jersey.handoffFee.cents).toBe(2500);
+      expect(jersey.estimate.cents).toBe(13500 + 2500);
+    });
+
+    it("measures the $100 threshold before Rush and the fee", async () => {
+      // $90 of services + $20 Rush is $110, but the subtotal is $90, so the Queens fee still applies.
+      const order = await submitOrder(bookingDeps(), guest, validBookingInput({ rush: true, items: ninetyDollars, fulfillment: pickupAt("NY", "11373") }));
+      expect(order.handoffFee.cents).toBe(1000);
+      expect(order.estimate.cents).toBe(9000 + 2000 + 1000);
+      // Add-ons count: one more $15 add-on from $90 reaches the threshold.
+      const more = [validPair({ serviceIds: ["premium", "oxidation", "laces", "deodorizing"] })];
+      const waived = await submitOrder(bookingDeps(), guest, validBookingInput({ items: more, fulfillment: pickupAt("NY", "11373") }));
+      expect(waived.handoffFee.cents).toBe(0);
+      expect(waived.estimate.cents).toBe(10000);
+    });
+
+    it("charges Mail-In return shipping under $100 and waives it from $100", async () => {
+      const small = await submitOrder(bookingDeps(), guest, validBookingInput({ fulfillment: mailIn }));
+      expect(small.handoffFee.cents).toBe(1500);
+      expect(small.handoffZone).toBeNull();
+      expect(small.estimate.cents).toBe(4500);
+      const big = await submitOrder(bookingDeps(), guest, validBundleInput("fresh-three", { fulfillment: mailIn }));
+      expect(big.handoffFee.cents).toBe(0);
+      expect(big.estimate.cents).toBe(13500);
+    });
+
+    it("ignores any fee the client sends: the server recomputes it", async () => {
+      const input = { ...validBookingInput({ fulfillment: pickupAt("NY", "11373") }), handoffFeeCents: 0, handoffFee: 0 } as ReturnType<typeof validBookingInput>;
+      const order = await submitOrder(bookingDeps(), guest, input);
+      expect(order.handoffFee.cents).toBe(1000);
+    });
+
+    describe("Local Meetup", () => {
+      it("books with no address and no fee, and puts a Collection on the Calendar", async () => {
+        const deps = bookingDeps();
+        const order = await submitOrder(deps, guest, validBookingInput({ fulfillment: meetup() }));
+        expect(order.fulfillment).toEqual({ method: "MEETUP", date: "2026-10-03", slot: "4:30 PM – 5:00 PM" });
+        expect(order.handoffFee.cents).toBe(0);
+        expect(order.handoffZone).toBeNull();
+        expect(order.estimate.cents).toBe(3000);
+        expect(order.deposit.cents).toBe(1500);
+        const stored = await deps.orders.findById(order.id);
+        expect(stored?.appointments).toHaveLength(1);
+        expect(stored?.appointments[0]).toMatchObject({ kind: "COLLECTION", status: "SCHEDULED", startsAt: new Date("2026-10-03T20:30:00Z"), endsAt: new Date("2026-10-03T21:00:00Z") });
+      });
+
+      it("tells the customer the meetup spot and a map link, with no fee line", async () => {
+        const deps = bookingDeps();
+        await submitOrder(deps, guest, validBookingInput({ fulfillment: meetup() }));
+        const body = deps.notifications.sent[0]!.body;
+        expect(body).toContain("Local Meetup");
+        expect(body).toContain("90-15 Queens Blvd, Elmhurst, NY 11373");
+        expect(body).toContain("2026-10-03, 4:30 PM – 5:00 PM");
+        expect(body).toContain("https://www.google.com/maps/search/?api=1&query=90-15+Queens+Blvd+Elmhurst+NY+11373");
+        expect(body).not.toMatch(/Return shipping|Pickup & return/);
+        expect(body).not.toContain("Local Drop-Off");
+      });
+
+      it("is refused when Settings has Local Meetup off", async () => {
+        const off = bookingDeps({ settings: { load: async () => ({ ...DEFAULT_SITE_SETTINGS, allowLocalMeetup: false }) } });
+        await expect(submitOrder(off, guest, validBookingInput({ fulfillment: meetup() }))).rejects.toThrow(
+          "Local Meetup isn't available right now. Choose Local Drop-Off or Mail-In instead.",
+        );
+        await expect(submitOrder(off, guest, validBookingInput({ fulfillment: meetup() }))).rejects.toThrow(FulfillmentMethodUnavailableError);
+      });
+
+      it("needs a date from tomorrow and a slot within that day's operating hours", async () => {
+        const deps = bookingDeps();
+        await expect(submitOrder(deps, guest, validBookingInput({ fulfillment: meetup({ date: "2026-10-01" }) }))).rejects.toThrow("Choose a collection date from tomorrow onward.");
+        await expect(submitOrder(deps, guest, validBookingInput({ fulfillment: meetup({ date: "2026-02-30" }) }))).rejects.toThrow(BookingValidationError);
+        await expect(submitOrder(deps, guest, validBookingInput({ fulfillment: meetup({ slot: "7:30 AM – 8:00 AM" }) }))).rejects.toThrow(SlotOutsideHoursError);
+        await expect(submitOrder(deps, guest, validBookingInput({ fulfillment: meetup({ date: "2026-10-02" }) }))).resolves.toBeDefined();
+      });
+    });
+
+    describe("Pickup rules", () => {
+      it("refuses a state outside NY, NJ and CT, and a NY address without a 5-digit zip", async () => {
+        await expect(submitOrder(bookingDeps(), guest, validBookingInput({ fulfillment: pickupAt("PA", "19103") }))).rejects.toThrow(/only available in NY, NJ and CT/);
+        await expect(submitOrder(bookingDeps(), guest, validBookingInput({ fulfillment: pickupAt("NY", "1137") }))).rejects.toThrow("Enter a valid 5-digit zip code.");
+      });
+
+      it("keeps trimmed access notes, and treats blank ones as none", async () => {
+        const notes = await submitOrder(bookingDeps(), guest, validBookingInput({ fulfillment: pickupAt("NY", "11373", { accessNotes: "  Gate code 1234  " }) }));
+        expect(notes.accessNotes).toBe("Gate code 1234");
+        expect(notes.fulfillment).toMatchObject({ method: "PICKUP", accessNotes: "Gate code 1234" });
+        const blank = await submitOrder(bookingDeps(), guest, validBookingInput({ fulfillment: pickupAt("NY", "11373", { accessNotes: "   " }) }));
+        expect(blank.accessNotes).toBeNull();
+      });
+
+      it("allows 500 characters of access notes and refuses 501", async () => {
+        await expect(submitOrder(bookingDeps(), guest, validBookingInput({ fulfillment: pickupAt("NY", "11373", { accessNotes: "x".repeat(500) }) }))).resolves.toBeDefined();
+        await expect(submitOrder(bookingDeps(), guest, validBookingInput({ fulfillment: pickupAt("NY", "11373", { accessNotes: "x".repeat(501) }) }))).rejects.toThrow(
+          "Keep the access notes under 500 characters.",
+        );
+      });
+    });
+
+    describe("phone number", () => {
+      const withPhone = (phone: string) => validBookingInput({ contact: { name: "Jordan", email: "customer@example.com", phone, ...ADULT_BIRTH } });
+      it("needs 10 digits, allowing formatting and a leading 1", async () => {
+        await expect(submitOrder(bookingDeps(), guest, withPhone("(212) 555-0142"))).resolves.toBeDefined();
+        await expect(submitOrder(bookingDeps(), guest, withPhone("+1 212 555 0142"))).resolves.toBeDefined();
+        await expect(submitOrder(bookingDeps(), guest, withPhone("212555014"))).rejects.toThrow("Enter a valid 10-digit US phone number.");
+        await expect(submitOrder(bookingDeps(), guest, withPhone("22125550142"))).rejects.toThrow("Enter a valid 10-digit US phone number.");
+      });
+    });
+
+    describe("confirmation email fee line", () => {
+      const body = async (input: ReturnType<typeof validBookingInput>) => {
+        const deps = bookingDeps();
+        await submitOrder(deps, guest, input);
+        return deps.notifications.sent[0]!.body;
+      };
+      it("names a Pickup fee, a waived one and Mail-In return shipping", async () => {
+        expect(await body(validBookingInput({ fulfillment: pickupAt("NY", "11373") }))).toContain("Pickup & return: $10 (included in the total)");
+        expect(await body(validBundleInput("fresh-three", { fulfillment: pickupAt("NY", "11373") }))).toContain("Pickup & return: FREE (orders $100+)");
+        expect(await body(validBookingInput({ fulfillment: mailIn }))).toContain("Return shipping: $15 (included in the total)");
+        expect(await body(validBundleInput("fresh-three", { fulfillment: mailIn }))).toContain("Return shipping: FREE (orders $100+)");
+      });
+    });
+
+    it("names a Meetup in the owner's alert without an address", async () => {
+      const deps = bookingDeps();
+      await submitOrder(deps, guest, validBookingInput({ fulfillment: meetup() }));
+      const alert = deps.orders.notifications.find((n) => n.kind === "NEW_BOOKING");
+      expect(alert?.body).toContain("Local Meetup 2026-10-03");
     });
   });
 });
