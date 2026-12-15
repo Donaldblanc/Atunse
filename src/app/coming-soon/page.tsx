@@ -4,7 +4,6 @@ import { COMING_SOON_HERO_IMAGE, getGalleryImageUrl } from "@/features/landing/g
 import { SiteNav } from "@/features/landing/site-nav";
 import { SiteFooter } from "@/features/landing/site-footer";
 import { MobileTabBar } from "@/features/landing/mobile-tabbar";
-import { MobileBookBar } from "@/features/landing/mobile-book-bar";
 
 // Generic placeholder for any page/section that isn't built yet (order
 // flow, pricing/booking). Linked from any not-yet-real CTA — see
@@ -52,7 +51,6 @@ export default function ComingSoonPage() {
       </main>
 
       <SiteFooter />
-      <MobileBookBar />
       <MobileTabBar />
     </div>
   );

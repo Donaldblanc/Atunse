@@ -23,7 +23,7 @@ export const PROCESS_STEPS: ProcessStep[] = [
   {
     icon: CalendarCheck,
     title: "Book Your Service",
-    description: "Choose your service, get an instant estimate, and book in just a few clicks.",
+    description: "Choose your service, see starting prices, and book in just a few clicks.",
     image: { key: "process-step-book.jpg", alt: "Choosing a service in the Atunṣe booking flow on a phone" },
   },
   {

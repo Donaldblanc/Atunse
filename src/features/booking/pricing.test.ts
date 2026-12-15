@@ -25,7 +25,7 @@ describe("computeMultiServicePricing", () => {
     const result = computeMultiServicePricing([standardClean], "", false);
     expect(result.name).toBe("Standard Clean");
     expect(result.price).toBe("$30");
-    expect(result.priceNote).toBe("+$10 for Suede");
+    expect(result.priceNote).toBe("Suede pairs add $10");
   });
 
   it("adds the suede fee only when the material is actually Suede", () => {
@@ -40,18 +40,18 @@ describe("computeMultiServicePricing", () => {
   it("never applies the suede fee to a service without a suede fee", () => {
     const result = computeMultiServicePricing([oxidation], "Suede", false);
     expect(result.price).toBe("$25+");
-    expect(result.priceNote).toBe("Sole from $40+");
+    expect(result.priceNote).toBe("Sole from $40");
   });
 
   it("adds the rush fee on top of the base price", () => {
     const result = computeMultiServicePricing([standardClean], "Canvas", true);
     expect(result.price).toBe("$50"); // $30 base + $20 rush
-    expect(result.priceNote).toBe(`+$10 for Suede · +$${RUSH_FEE} rush`);
+    expect(result.priceNote).toBe(`Suede pairs add $10 · +$${RUSH_FEE} rush`);
   });
 
   it("adds the rush fee with no suede-fee note for a service that doesn't carry one", () => {
     const result = computeMultiServicePricing([oxidation], "Canvas", true);
-    expect(result.priceNote).toBe(`Sole from $40+ · +$${RUSH_FEE} rush`);
+    expect(result.priceNote).toBe(`Sole from $40 · +$${RUSH_FEE} rush`);
   });
 
   it("stacks suede and rush together", () => {
@@ -69,7 +69,7 @@ describe("computeMultiServicePricing", () => {
 
   it("preserves a non-suede service's own priceNote alongside the generated notes", () => {
     const result = computeMultiServicePricing([oxidation], "Canvas", false);
-    expect(result.priceNote).toBe("Sole from $40+");
+    expect(result.priceNote).toBe("Sole from $40");
   });
 
   it("drops a suedeFee service's own priceNote in favor of the generated suede note (no duplicate)", () => {

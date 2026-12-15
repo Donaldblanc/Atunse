@@ -3,7 +3,6 @@ import { SiteNav } from "@/features/landing/site-nav";
 import { pageMetadata } from "@/shared/site/page-metadata";
 import { SiteFooter } from "@/features/landing/site-footer";
 import { MobileTabBar } from "@/features/landing/mobile-tabbar";
-import { MobileBookBar } from "@/features/landing/mobile-book-bar";
 import { BookRestorationCta } from "@/features/landing/book-restoration-cta";
 
 export const metadata = pageMetadata({
@@ -24,7 +23,7 @@ export default function AboutPage() {
 
       <div className="landing-about-hero">
         <div>
-          <p className="landing-eyebrow">ABOUT ATUNSE</p>
+          <p className="landing-eyebrow">ABOUT ATUNṢE</p>
           <h1>
             More Than Sneakers.
             <span>A Higher Purpose.</span>
@@ -106,16 +105,16 @@ export default function AboutPage() {
         <div className="landing-timeline">
           <div className="landing-timeline-item">
             <span className="landing-timeline-dot" />
-            <div className="landing-timeline-year">2014</div>
-            <strong>It Started</strong>
-            <p>I began cleaning and restoring my own sneakers out of necessity.</p>
-          </div>
-          <div className="landing-timeline-item">
-            <span className="landing-timeline-dot" />
             <strong>Brooklyn &rarr; Queens</strong>
             <div className="landing-timeline-year" style={{ fontSize: 13, marginTop: -2 }}>
               My Roots
             </div>
+          <div className="landing-timeline-item">
+            <span className="landing-timeline-dot" />
+            <div className="landing-timeline-year">2014</div>
+            <strong>It Started</strong>
+            <p>I began cleaning and restoring my own sneakers out of necessity.</p>
+          </div>
             <p>New York shaped my work ethic, style, and love for sneaker culture.</p>
           </div>
           <div className="landing-timeline-item">
@@ -226,7 +225,6 @@ export default function AboutPage() {
       </main>
 
       <SiteFooter active="about" />
-      <MobileBookBar />
       <MobileTabBar />
     </div>
   );

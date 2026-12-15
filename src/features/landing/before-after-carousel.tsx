@@ -36,10 +36,6 @@ export function BeforeAfterCarousel({ images }: { images: BeforeAfterImage[] }) 
             <ArrowIcon />
           </button>
         </div>
-        <a className="landing-ba-more" href="#gallery">
-          View more
-          <ArrowIcon size={13} strokeWidth={26} />
-        </a>
       </div>
       {/* Scrolls sideways: focusable so keyboard users can scroll it with the arrow keys. */}
       <div className="landing-ba-track" ref={trackRef} tabIndex={0} role="region" aria-label="Before and after gallery">
