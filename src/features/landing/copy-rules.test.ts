@@ -56,17 +56,26 @@ describe("customer-facing copy", () => {
     expect(files.some((f) => f.endsWith(path.join("src", "app", "page.tsx")))).toBe(true);
   });
 
-  // "Pickup" is only a code name now (FulfillmentMethod "PICKUP", pickupDate…),
-  // so this checks text customers read (string literals and JSX text, plus
-  // server messages and emails in features/orders), not identifiers: a
-  // phrase containing the word, or the bare label "Pickup".
-  it("never says pickup to customers: it's Local Drop-Off", () => {
+  // "Pickup" is a code name (FulfillmentMethod "PICKUP", pickupDate…), so this
+  // checks text customers read (string literals and JSX text, plus server
+  // messages and emails in features/orders), not identifiers. The client's
+  // own wording is allowed (ADR-0018): "Pickup & Return" (the label) and the
+  // handoff-fee phrases ("free pickup", "Pickup from $10", "Pickup date & window").
+  // Any other use of the word is still banned.
+  const ALLOWED = /pickup & return|free pickup\b|pickup from \$|pickup date & window/gi;
+  const flagged = (text: string) => /\bpick[\s-]?ups?\b/i.test(text.replace(ALLOWED, "")) && (/\s/.test(text) || text === "Pickup");
+
+  it("flags other pickup wording but not the allowed phrases", () => {
+    for (const bad of ["Choose a pickup date", "pickup service", "Pickup window"]) expect(flagged(bad)).toBe(true);
+    for (const ok of ["Pickup & Return", "Pickup date & window", "Free pickup & return", "Pickup from $10"]) expect(flagged(ok)).toBe(false);
+  });
+
+  it("says pickup to customers only as Pickup & Return", () => {
     const TEXT = /"([^"\\\n]*)"|'([^'\\\n]*)'|`([^`]*)`|>([^<>{}"'();=]+)</g; // JSX text never holds code punctuation
-    // handoff-fees.ts carries the client's own "pickup & return" fee wording (ADR-0018) until the rename PR.
-    const offenders = [...DIRS, "src/features/orders"].flatMap(sourceFiles).filter((file) => path.basename(file) !== "handoff-fees.ts").flatMap((file) =>
+    const offenders = [...DIRS, "src/features/orders"].flatMap(sourceFiles).flatMap((file) =>
       [...withoutComments(readFileSync(file, "utf8")).matchAll(TEXT)]
         .map((m) => (m[1] ?? m[2] ?? m[3] ?? m[4] ?? "").trim())
-        .filter((text) => /\bpick[\s-]?ups?\b/i.test(text) && (/\s/.test(text) || text === "Pickup"))
+        .filter(flagged)
         .map((text) => `${path.relative(ROOT, file)}: ${text.slice(0, 80)}`),
     );
     expect(offenders).toEqual([]);

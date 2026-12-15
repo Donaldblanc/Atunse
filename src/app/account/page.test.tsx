@@ -59,10 +59,10 @@ describe("AccountPage", () => {
     actingUser = { accountId: order.accountId, role: "CUSTOMER" };
     const html = renderToStaticMarkup(await AccountPage());
     expect(html).toContain(`ATU-${order.number}`);
-    expect(html).toContain("Local Drop-Off");
+    expect(html).toContain("Pickup &amp; Return");
     expect(html).toContain("Standard Clean");
     expect(html).toContain("Need to change or cancel?");
     expect(html).toContain("hello@example.com");
-    expect(html).not.toMatch(/pickup/i);
+    expect(html).not.toMatch(/PICKUP|pickupDate|pickupSlot/);
   });
 });

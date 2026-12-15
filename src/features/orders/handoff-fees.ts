@@ -4,10 +4,8 @@
 // code constants for now; making them editable in admin Settings is a
 // follow-up. Pure: no React, no I/O.
 //
-// This file holds the client's own wording ("pickup & return"), which the
-// copy rules ban elsewhere in features/orders: copy-rules.test.ts skips it
-// by name. The renaming of Local Drop-Off to "Pickup & Return" lands in a
-// later PR.
+// The customer wording ("Pickup & Return", "free pickup") is allowed by the
+// copy rules in features/landing/copy-rules.test.ts.
 
 import { Money } from "@/shared/money/money";
 import type { FulfillmentMethod } from "./domain";

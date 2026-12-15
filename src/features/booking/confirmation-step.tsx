@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, CircleCheck, Info, Mail, Package, Truck, Wallet } from "lucide-react";
+import { ArrowRight, CircleCheck, Info, Mail, MapPin, Package, Truck, Wallet } from "lucide-react";
 import { Money } from "@/shared/money/money";
 import { pairsPhrase } from "@/features/orders/domain";
+import { MEETUP_LOCATION } from "@/features/orders/handoff-fees";
 import type { SubmitOrderResponse } from "./submit-booking";
 import { CancelNotice } from "./cancel-notice";
 
@@ -11,7 +12,18 @@ import { CancelNotice } from "./cancel-notice";
 // here comes from the server's response (its own estimate and Deposit, not
 // the browser's), and the same details go out in the confirmation email.
 // Rendered in-flow so there's no public order-lookup page to protect.
-export function ConfirmationStep({ result, email, cancelEmail }: { result: SubmitOrderResponse; email: string; cancelEmail: string | null }) {
+export function ConfirmationStep({
+  result,
+  email,
+  cancelEmail,
+  meetupWhen = null,
+}: {
+  result: SubmitOrderResponse;
+  email: string;
+  cancelEmail: string | null;
+  /** The Meetup's date and slot as the customer picked them (the response doesn't carry them). */
+  meetupWhen?: string | null;
+}) {
   const { order, paymentInstructions } = result;
   const estimate = Money.fromCents(order.estimateCents).format();
   const deposit = Money.fromCents(order.depositCents).format();
@@ -86,10 +98,18 @@ export function ConfirmationStep({ result, email, cancelEmail }: { result: Submi
           <span>WHAT HAPPENS NEXT</span>
         </div>
         <div className="booking-page-details-row">
-          {order.fulfillmentMethod === "PICKUP" ? (
+          {order.fulfillmentMethod === "MEETUP" ? (
+            <>
+              <MapPin size={16} aria-hidden="true" />
+              <span>
+                See you at {MEETUP_LOCATION.line1}, {MEETUP_LOCATION.city}, {MEETUP_LOCATION.state} {MEETUP_LOCATION.zip}
+                {meetupWhen && <> on {meetupWhen}</>}. Bring {pairs}, and we&rsquo;ll hand {pairs} back at the same spot when the work is done.
+              </span>
+            </>
+          ) : order.fulfillmentMethod === "PICKUP" ? (
             <>
               <Truck size={16} aria-hidden="true" />
-              <span>We&rsquo;ll collect {pairs} from your address at the time you picked.</span>
+              <span>We&rsquo;ll collect {pairs} from your address at the time you picked (Pickup &amp; Return).</span>
             </>
           ) : (
             <>

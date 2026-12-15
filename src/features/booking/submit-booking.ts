@@ -22,8 +22,11 @@ export interface BookingSubmission {
   serviceIds: string[];
   /** One pair, or a Bundle's three, each with its own Add-ons. */
   pairs: PairDetails[];
-  scheduleMethod: ScheduleMethod;
+  /** Null until chosen on Step 3; building the request refuses it. */
+  scheduleMethod: ScheduleMethod | null;
   address: PickupAddress;
+  /** Pickup & Return access notes; blank sends null. */
+  accessNotes: string;
   pickupSelection: PickupSelection | null;
   mailInDate: PickupSelection | null;
   contact: ContactInfo;
@@ -62,21 +65,34 @@ export function buildOrderRequestBody(submission: BookingSubmission, photoKeysBy
     zip: address.zip,
   };
 
+  // Never a fee: submitOrder computes it from the address and the pairs.
+  const slot = submission.pickupSelection
+    ? { date: calendarDateInLocalTime(submission.pickupSelection.date), slot: submission.pickupSelection.time }
+    : null;
   let fulfillment;
-  if (submission.scheduleMethod === "pickup") {
-    if (!submission.pickupSelection) throw new BookingSubmitError("Choose a collection date and time.");
-    fulfillment = {
-      method: "PICKUP" as const,
-      address: orderAddress,
-      date: calendarDateInLocalTime(submission.pickupSelection.date),
-      slot: submission.pickupSelection.time,
-    };
-  } else {
-    fulfillment = {
-      method: "MAIL_IN" as const,
-      address: orderAddress,
-      preferredDate: submission.mailInDate ? calendarDateInLocalTime(submission.mailInDate.date) : null,
-    };
+  switch (submission.scheduleMethod) {
+    case null:
+      throw new BookingSubmitError("Choose how you'd like to hand off your pair.");
+    case "MEETUP":
+      if (!slot) throw new BookingSubmitError("Choose a date and time.");
+      fulfillment = { method: "MEETUP" as const, ...slot };
+      break;
+    case "PICKUP":
+      if (!slot) throw new BookingSubmitError("Choose a date and time.");
+      fulfillment = {
+        method: "PICKUP" as const,
+        address: orderAddress,
+        ...slot,
+        accessNotes: submission.accessNotes.trim() || null,
+      };
+      break;
+    case "MAIL_IN":
+      fulfillment = {
+        method: "MAIL_IN" as const,
+        address: orderAddress,
+        preferredDate: submission.mailInDate ? calendarDateInLocalTime(submission.mailInDate.date) : null,
+      };
+      break;
   }
 
   return {

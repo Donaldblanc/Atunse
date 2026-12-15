@@ -38,7 +38,7 @@ Order-level actions (`OrderAuditEntry`, keyed by order): `ORDER_CONTACT_EDITED` 
 | `READY_FOR_PICKUP_SHIPPING` | **Ready for Drop-Off/Shipping** (lists: "Ready to Return") |
 | Appointment `COLLECTION` / `RETURN` | Collection / Return visit |
 
-Never write "pickup" in customer-facing copy (`copy-rules.test.ts` enforces this).
+Customers see "Pickup & Return", "Local Meetup" and "Mail-In" ("Local Drop-Off" is retired; leftover strings are renamed in the next PR). Write "pickup" in customer copy only as "Pickup & Return" or the handoff-fee phrases (`copy-rules.test.ts` enforces this).
 
 ## Money
 - Integer cents only (`src/shared/money`). The Deposit is 50% of the estimate (Rush and the Handoff Fee included), taken at booking as a PENDING Payment.

@@ -21,14 +21,6 @@ function formatClock(minutes: number) {
   return `${h12}:${m === 0 ? "00" : String(m).padStart(2, "0")} ${period}`;
 }
 
-/**
- * Retired by ADR-0018: collections (Local Drop-Off and Local Meetup) can't
- * be booked for today at all, the earliest day is tomorrow, so no same-day
- * notice is needed. Still exported for the booking UI's note until PR 4
- * reworks that step.
- */
-export const PICKUP_LEAD_MINUTES = 2 * 60;
-
 type PickupSlot = { label: string; startMinutes: number };
 
 /** The 30-minute slots of `date`'s weekday, from opening up to closing; none on a closed day. */

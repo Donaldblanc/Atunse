@@ -12,7 +12,7 @@
 - Local order numbers jump (for example ATU-2146 was the first order after the wipe) because the sequence isn't reset.
 
 ## Words
-- **Never say "pickup" to customers.** Fulfillment is **Local Drop-Off** (DJ collects and returns) or **Mail-In**. The code keeps `PICKUP` and `READY_FOR_PICKUP_SHIPPING` (`domain.md`).
+- **Customer words for fulfillment:** **Pickup & Return** (DJ collects and returns), **Local Meetup** or **Mail-In**. "Local Drop-Off" is retired (leftover strings are renamed in the next PR); say "pickup" only as "Pickup & Return" or in the handoff-fee copy. The code keeps `PICKUP` and `READY_FOR_PICKUP_SHIPPING` (`domain.md`).
 - Item = one **pair**, not one shoe.
 
 ## Git and releases
