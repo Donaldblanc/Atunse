@@ -1,4 +1,4 @@
-# Build status (as of 2026-11-17: `feature/admin-inventory`, PR against develop; main is Release 0.7.1)
+# Build status (as of 2026-12-02: main is Release 0.8.0 (#178), the same site code as develop)
 
 Full detail: `docs/SPEC.md` ("Where the build stands"). Open work: `docs/TODO.md`.
 
@@ -60,7 +60,10 @@ Full detail: `docs/SPEC.md` ("Where the build stands"). Open work: `docs/TODO.md
 None: every sidebar entry is built.
 
 ## Top open items (see TODO.md for the rest)
-- **Launch blockers (owner):** Privacy Policy PDF must mention birth month/year; sales tax decision; set `CONTACT_EMAIL`, Resend (`RESEND_API_KEY`, `EMAIL_FROM`, monitored) and `ZELLE_RECIPIENT`/`ZELLE_NAME` in Vercel; register the DMCA agent.
+- **Client feedback of 2026-12-01** (`docs/plans/feedback-2026-12-01.md`): 5 PRs, ~17–25 h. Booking Step 3 becomes Local Meetup / Pickup & Return / Mail-In with ZIP-based fees; new bundle lineup (before Dec 21); fixes and copy.
+- **Release 0.8.0** merged to main (#178, 2026-11-25): production now runs Inventory, the database-driven site, SEO, CSP, indexes, My bookings and the bell notifications.
+- **Launch blockers (owner):** Privacy Policy PDF must mention birth month/year (and drop its drafting notes and "pickup"); sales tax decision; set `CONTACT_EMAIL`, Resend (`RESEND_API_KEY`, `EMAIL_FROM`, monitored) and `ZELLE_RECIPIENT`/`ZELLE_NAME` in Vercel; register the DMCA agent; fill Settings → Business Profile on production.
+- **Launch blockers (code):** no error monitoring (e.g. Sentry) or uptime check; the Mail-In "where to ship" email isn't sent; confirmation emails need Resend.
 - Customers can't cancel or reschedule themselves (My bookings is read-only; they email `CONTACT_EMAIL`).
 - Preview deploys run `prisma migrate deploy` (the `build` script): give Preview its own database so unmerged migrations never reach a shared one.
 
